@@ -1,6 +1,6 @@
 # AYN Thor boot research
 
-Tested on one AYN Thor over USB on 31 December 2026. Every reading comes from the boot that started at 11:35 that day, unless noted. Nothing on the device was changed.
+Tested on one AYN Thor over USB on 31 December 2026. The boot stage readings come from the cold start at 11:35 that day, with the "Modded in the Valley" module on. The startup times come from 15 later restarts with the stock animation or a blank one. All test changes were removed afterwards.
 
 Status labels:
 
@@ -12,11 +12,12 @@ Status labels:
 
 ## Main findings
 
-1. The display service (SurfaceFlinger) crashes at almost the same point on every recorded boot, and Android waits about 5 seconds before restarting it. This is the largest avoidable delay found. **Reproduced.**
-2. The stock Thor animation does not force Android to wait. Both of its parts can be interrupted. **Confirmed.** Whether removing it shortens the boot is **Unknown** until it is timed.
-3. The firmware has a setting, `persist.sys.customanim.boot`, that points the boot animation at any file path. Standard Android 13 does not have it. **Experimental.**
-4. The first AYN logo is a plain image in the `splash` partition. It is separate from the boot animation. Replacing it means writing to a partition. **Experimental.**
-5. The firmware can show the same animation on both screens. It has no way to play a different animation on each. **Experimental** for mirroring, **Unsupported** for independent screens.
+1. The display service (SurfaceFlinger) crashes on every normal boot, and Android waits about 5 seconds before restarting it. Naming the graphics driver earlier stopped the crash on all 7 test boots and saved about 4.2 seconds. **Reproduced.**
+2. The stock Thor animation does hold up the boot, by about 5.8 seconds compared with a blank one. **Reproduced.**
+3. With both changes, the time from kernel start to boot completed fell from 18.2 to 8.9 seconds. **Reproduced.**
+4. The firmware has a setting, `persist.sys.customanim.boot`, that points the boot animation at any file path. Standard Android 13 does not have it. It worked on all 6 test boots. **Reproduced.**
+5. The first AYN logo is a plain image in the `splash` partition. It is separate from the boot animation. Replacing it means writing to a partition. **Experimental.**
+6. The firmware can show the same animation on both screens. It has no way to play a different animation on each. **Experimental** for mirroring, **Unsupported** for independent screens.
 
 ## Device
 
@@ -38,9 +39,11 @@ Permissive SELinux matters. A method that works here could fail if later firmwar
 
 ### Magisk modules
 
+State during the restarts:
+
 | Module | State | Effect |
 | --- | --- | --- |
-| `thor_boot_miv` | On | Replaces the boot animation with the "Modded in the Valley" image |
+| `thor_boot_miv` | Off (on for the 11:35 cold start) | Replaces the boot animation with the "Modded in the Valley" image |
 | `nothorbootanim` | Off | Blank boot animation |
 | `odin2portal-tweaks` | On | Sets screen density 369 and 15 media volume steps |
 
@@ -59,7 +62,7 @@ The kernel reports the bootloader picture carried over on 1 of 2 displays. That 
 
 ## Boot animation files
 
-| | Stock | Currently active |
+| | Stock | Modded in the Valley |
 | --- | --- | --- |
 | Size | 130,364,544 bytes | 2,825,803 bytes |
 | Frames | 201 PNG, 1920 x 1080, 8-bit palette | 1 PNG, 1920 x 1080 |
@@ -72,11 +75,11 @@ The kernel reports the bootloader picture carried over on 1 of 2 displays. That 
 
 SHA-256, stock: `7dc3f8327a28181f38557661f06fb3ed08785a901401d2d13e6ffe8c175c5ea5`
 
-SHA-256, active: `fd9fce247f08affb88839bf73661e009643a6d0a57a37360b8f9a1531dfd1d3f`
+SHA-256, Modded in the Valley: `fd9fce247f08affb88839bf73661e009643a6d0a57a37360b8f9a1531dfd1d3f`
 
-Both paths, `/product/media/bootanimation.zip` and `/system/product/media/bootanimation.zip`, showed the active file. The stock file is still intact underneath the Magisk override. `/system/media`, `/vendor/media`, `/odm/media` and `/oem/media` do not exist.
+Both paths, `/product/media/bootanimation.zip` and `/system/product/media/bootanimation.zip`, showed the replacement while its module was on. The stock file is still intact underneath the Magisk override. `/system/media`, `/vendor/media`, `/odm/media` and `/oem/media` do not exist.
 
-The active module describes its image as lasting 3 seconds. Its `desc.txt` asks for one frame at 1 frame per second, and the player exited after about 1 second.
+The replacement module describes its image as lasting 3 seconds. Its `desc.txt` asks for one frame at 1 frame per second, and the player exited after about 1 second.
 
 ### Which file is played
 
@@ -89,7 +92,7 @@ Read from the device's own `libbootanimation.so`. The first readable file wins.
 5. `/oem/media/bootanimation.zip`
 6. `/system/media/bootanimation.zip`
 
-Step 2 is absent from the Android 13 source. A matching `persist.sys.customanim.shutdown` exists for shutdown. Both are empty on this device. The player refuses archives with compressed entries.
+Step 2 is absent from the Android 13 source. It was tested with a file in `/data/local`, and the player used it ahead of the stock file. A matching `persist.sys.customanim.shutdown` exists for shutdown and has not been tried. Both are empty by default. The player refuses archives with compressed entries.
 
 ## Boot stages
 
@@ -120,11 +123,23 @@ SurfaceFlinger aborts with `no suitable EGLConfig found, giving up`. It starts a
 
 The same crash is in 20 of the 32 crash records kept on the device, from 14 November to 31 December. It is present for all five of the most recent recorded boots.
 
-- Crash and restart delay: **Reproduced**.
-- Late driver property as the cause: likely from the timing, not proven.
-- Setting `ro.hardware.egl=adreno` earlier through a Magisk module: **Experimental**. If the cause is right, it could save up to about 5 seconds.
+A temporary Magisk module set these values before the display service started, using only `system.prop`:
 
-It is not known whether the crash also happens without Magisk.
+```
+ro.hardware.egl=adreno
+ro.hardware.vulkan=adreno
+ro.opengles.version=196610
+vendor.gralloc.disable_ubwc=0
+vendor.display.gpu_rendering=true
+```
+
+They are the same values the firmware sets for itself moments later. The crash did not happen on any of the 7 boots with the module, and happened on all 8 restarts without it. **Reproduced.**
+
+It is not known whether the crash also happens without Magisk. Longer use with the module, including games and sleep, has not been tested.
+
+### Why the stock animation costs time
+
+Android asks the animation to stop, then waits for the player to exit. On the stock animation, the player still ran through all of its first part, about 6.9 seconds, before moving on. The parts are marked as interruptible, so by the standard rules it should have stopped sooner. Why it does not is **Unknown**. In practice, a shorter animation gives a faster boot.
 
 ## Initial AYN logo
 
@@ -148,12 +163,19 @@ How a 1920 x 1080 animation is fitted to the 1240 x 1080 bottom screen is **Unkn
 
 ## Startup times
 
-| Measure | Result |
-| --- | --- |
-| Kernel start to boot completed | 12.39 s, one boot |
-| Power-on to launcher | Not measured |
-| Stock animation | Not measured |
-| Earlier figures (24 s stock, 14 s modified) | Not reproduced yet |
+Restarts through ADB. Times are seconds from kernel start to boot completed, as reported by Android.
+
+| Setup | Boots | Average | Best | Worst | Saved |
+| --- | --- | --- | --- | --- | --- |
+| Stock | 4 | 18.23 | 18.17 | 18.28 | |
+| Stock animation with graphics fix | 4 | 14.08 | 13.87 | 14.23 | 4.2 s (23%) |
+| Blank animation | 3 | 12.42 | 12.27 | 12.54 | 5.8 s (32%) |
+| Blank animation with graphics fix | 3 | 8.90 | 8.82 | 8.96 | 9.3 s (51%) |
+| Stock, after removing all test changes | 1 | 18.43 | 18.43 | 18.43 | |
+
+"Stock" means the stock boot animation with Magisk and `odin2portal-tweaks` still installed.
+
+These times leave out the bootloader. Power-on to launcher has not been measured, so the earlier 24 and 14 second figures are not directly comparable.
 
 ## References
 
@@ -169,8 +191,7 @@ Using code from either project would require releasing ThorBoot under GPL-3.0. N
 
 ## Next tests
 
-1. Reboot several times with no changes, to get a baseline.
-2. Try the graphics driver fix and compare.
-3. Time the stock, blank and custom animations over several boots each.
-4. Try the custom path setting and the two-screen setting.
-5. Film a cold start to time the stages Android cannot see.
+1. Film a cold start to time the stages Android cannot see.
+2. Try the two-screen setting.
+3. Use the graphics fix for longer, including games, sleep and both screens.
+4. Find the shortest custom animation that still looks right.
