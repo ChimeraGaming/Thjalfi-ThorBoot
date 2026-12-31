@@ -273,10 +273,11 @@ ThorBoot uses the last method, with a fourth thread that follows the frame timin
 
 | Bottom screen | Starts | Boot completed | Home screen drawn |
 | --- | --- | --- | --- |
-| Picture | 2 | 8.80, 8.86 | 9.81, 9.85 |
-| Video, 30 fps, looping | 1 | 9.03 | 9.99 |
+| Picture, early version | 2 | 8.80, 8.86 | 9.81, 9.85 |
+| Picture, current version | 3 | 8.79, 8.85, 8.87 | 9.79, 9.85, 9.84 |
+| Video, 30 fps, looping, early version | 1 | 9.03 | 9.99 |
 
-The video played 88 frames in 3.1 seconds. Both starts with a picture were made without captures running. Captures from other starts show a different picture on each screen throughout. The panels themselves have not been watched.
+The video played 88 frames in 3.1 seconds. The starts with a picture were made without captures or traces running. Captures from other starts show a different picture on each screen. The current version has not been checked by eye yet.
 
 ## Startup times
 
