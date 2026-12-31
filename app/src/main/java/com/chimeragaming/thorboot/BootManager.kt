@@ -31,7 +31,12 @@ class BootManager(private val context: Context) {
     }
 
     fun setSkipAnimation(on: Boolean): ShellResult =
-        if (on) RootShell.run(Scripts.skipAnimation(writeBlankAnimation().path)) else RootShell.run(Scripts.stockAnimation)
+        if (on) use(writeBlankAnimation(), Scripts.BLANK) else RootShell.run(Scripts.stockAnimation)
+
+    // A new name each time keeps startup times for different animations apart.
+    fun useCustom(file: File): ShellResult = use(file, "custom-${System.currentTimeMillis() / 1000}.zip")
+
+    private fun use(file: File, name: String) = RootShell.run(Scripts.useAnimation(file.path, name))
 
     fun setDisplayFix(on: Boolean): ShellResult = RootShell.run(if (on) Scripts.installFix else Scripts.removeFix)
 

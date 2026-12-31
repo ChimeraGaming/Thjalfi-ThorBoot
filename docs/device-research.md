@@ -12,12 +12,12 @@ Status labels:
 
 ## Main findings
 
-1. The display service (SurfaceFlinger) crashes on every normal boot, and Android waits about 5 seconds before restarting it. Naming the graphics driver earlier stopped the crash on all 7 test boots and saved about 4.2 seconds. **Reproduced.**
+1. The display service (SurfaceFlinger) crashed on 17 of 18 boots without the fix, and Android waits about 5 seconds before restarting it. Naming the graphics driver earlier stopped the crash on all 18 boots that used it and saved about 4.2 seconds. **Reproduced.**
 2. The stock Thor animation does hold up the boot, by about 5.8 seconds compared with a blank one. **Reproduced.**
 3. With both changes, the time from kernel start to boot completed fell from 18.2 to 8.9 seconds. **Reproduced.**
-4. The firmware has a setting, `persist.sys.customanim.boot`, that points the boot animation at any file path. Standard Android 13 does not have it. It worked on all 6 test boots. **Reproduced.**
+4. The firmware has a setting, `persist.sys.customanim.boot`, that points the boot animation at any file path. Standard Android 13 does not have it. It worked on all 18 boots that used it. **Reproduced.**
 5. The first AYN logo is a plain image in the `splash` partition. It is separate from the boot animation. Replacing it means writing to a partition. **Experimental.**
-6. The firmware can show the same animation on both screens. It has no way to play a different animation on each. **Experimental** for mirroring, **Unsupported** for independent screens.
+6. Screen captures show the same animation on both screens, cropped on the bottom one. There is no way to play a different animation on each. **Experimental** for the same animation, **Unsupported** for independent screens.
 
 ## Device
 
@@ -139,7 +139,24 @@ It is not known whether the crash also happens without Magisk. Longer use with t
 
 ### Why the stock animation costs time
 
-Android asks the animation to stop, then waits for the player to exit. On the stock animation, the player still ran through all of its first part, about 6.9 seconds, before moving on. The parts are marked as interruptible, so by the standard rules it should have stopped sooner. Why it does not is **Unknown**. In practice, a shorter animation gives a faster boot.
+Android asks the animation to stop, then waits for the player to exit. On the stock animation, the player still ran through all of its first part, about 6.9 seconds, before moving on. The parts are marked as interruptible, so by the standard rules it should have stopped sooner. The tests below explain it.
+
+### When the animation can stop
+
+Six test animations, each a still image at 30 fps, one start each with the graphics fix on.
+
+| Layout | Animation started | Animation ended |
+| --- | --- | --- |
+| One part, `p 300 0` (10 s) | 5.8 | 16.0 |
+| One part, `c 1 149` (5 s) | 5.9 | 10.9 |
+| One endless part, `p 0 0` | 5.9 | 38.4 |
+| One endless part, JPEG frames | 6.0 | 38.3 |
+| `c 1 0`, then `p 0 0` | 5.9 | 8.7 |
+| `c 1 0`, then `p 300 0` | 6.0 | 8.9 |
+
+The first part always plays in full, even when it is marked `p`. The player notices that Android is ready only from the second part on. An endless first part holds up the start until Android gives up after about 30 seconds. **Reproduced.**
+
+ThorBoot therefore puts a single short part first and the main image second. JPEG frames also work.
 
 ## Initial AYN logo
 
@@ -154,12 +171,12 @@ A black image of the same size should hide the logo, but this is **Experimental*
 
 | Mode | Status | Reason |
 | --- | --- | --- |
-| Top only | Reproduced | Default. The display list setting is empty |
-| Both, mirrored | Experimental | The player supports `persist.service.bootanim.displays` with physical ids |
+| Both, same animation | Experimental | Screen captures of both displays show it with the display list setting empty |
+| Top only | Unknown | No setting for it has been found |
 | Bottom only | Unsupported by the player | The top screen is always included |
 | Independent animations, sizes or timing | Unsupported by the player | It loads one archive and draws one surface |
 
-How a 1920 x 1080 animation is fitted to the 1240 x 1080 bottom screen is **Unknown**.
+In captures taken at 1240 x 1080, the bottom screen shows the left part of a 1920 x 1080 animation without scaling, so the right side is cut off. Setting `persist.service.bootanim.displays` made no visible difference in one test. These are screen captures. The panel itself has not been watched during a start, so what the eye sees on the bottom screen is not confirmed.
 
 ## Startup times
 
@@ -172,6 +189,8 @@ Restarts through ADB. Times are seconds from kernel start to boot completed, as 
 | Blank animation | 3 | 12.42 | 12.27 | 12.54 | 5.8 s (32%) |
 | Blank animation with graphics fix | 3 | 8.90 | 8.82 | 8.96 | 9.3 s (51%) |
 | Stock, after removing all test changes | 1 | 18.43 | 18.43 | 18.43 | |
+
+Nine later stock boots, made while testing the app, took 18.18 to 18.48 seconds when the display service crashed (8 boots) and 14.34 when it did not (1 boot).
 
 "Stock" means the stock boot animation with Magisk and `odin2portal-tweaks` still installed.
 
@@ -192,6 +211,6 @@ Using code from either project would require releasing ThorBoot under GPL-3.0. N
 ## Next tests
 
 1. Film a cold start to time the stages Android cannot see.
-2. Try the two-screen setting.
+2. Watch or film the bottom screen during a start.
 3. Use the graphics fix for longer, including games, sleep and both screens.
 4. Find the shortest custom animation that still looks right.

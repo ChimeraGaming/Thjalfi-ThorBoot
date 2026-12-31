@@ -11,13 +11,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BootTest {
-    private val stock = BootConfig(false, false, false)
-    private val fast = BootConfig(true, true, false)
+    private val stock = BootConfig.STOCK
+    private val fast = BootConfig(Scripts.BLANK, true, false)
 
     @Test
     fun readsDeviceState() {
         val state = DeviceState.parse(
-            "boot_id=abc\nmodel=AYN Thor\nfirmware=V1.0.0.377\nsdk=33\nanimation=${Scripts.ANIMATION}\nfix=1\nboot_ms=8930",
+            "boot_id=abc\nmodel=AYN Thor\nfirmware=V1.0.0.377\nsdk=33\nanimation=${Scripts.DIR}/${Scripts.BLANK}\nfix=1\nboot_ms=8930",
         )!!
         assertEquals(fast, state.config)
         assertEquals(8930L, state.bootMillis)
@@ -27,7 +27,9 @@ class BootTest {
 
     @Test
     fun anotherAnimationPathIsNotOurs() {
-        assertFalse(DeviceState.parse("boot_id=a\nanimation=/data/other.zip")!!.config.skipAnimation)
+        val config = DeviceState.parse("boot_id=a\nanimation=/data/other.zip")!!.config
+        assertNull(config.animation)
+        assertTrue(config.otherAnimation)
     }
 
     @Test
@@ -66,5 +68,37 @@ class BootTest {
         assertTrue(Scripts.installFix.lines().contains("ro.hardware.egl=adreno"))
         assertTrue(Scripts.installFix.lines().contains("id=thorboot"))
         assertEquals(8, Scripts.installFix.lines().count { it.endsWith("EOF") || it.endsWith("'EOF'") })
+    }
+
+    private fun plan(seconds: Double, ending: Ending, fades: Boolean) = ImagePlan.create(seconds, ending, fades, fades, 1920, 1080)
+
+    private fun length(plan: ImagePlan) = plan.description.parts.withIndex().sumOf { (i, part) ->
+        val closing = plan.fadeOutFrames > 0 && i == plan.description.parts.lastIndex
+        val frames = if (closing) plan.fadeOutFrames else if (i == 0) plan.fadeInFrames + 1 else 1
+        part.count * (frames + part.pause)
+    }
+
+    @Test
+    fun imageLastsTheChosenTime() {
+        for (ending in listOf(Ending.FINISH, Ending.INTERRUPT)) for (fades in listOf(true, false)) for (seconds in listOf(1.0, 3.0, 4.5, 10.0)) {
+            assertEquals("$ending $fades $seconds", (seconds * 30).toInt(), length(plan(seconds, ending, fades)))
+        }
+    }
+
+    @Test
+    fun onlyTheSecondPartCanBeEndless() {
+        for (ending in Ending.entries) for (fades in listOf(true, false)) {
+            plan(3.0, ending, fades).description.parts.forEachIndexed { i, part ->
+                assertTrue(part.count > 0 || (ending == Ending.HOLD && i == 1))
+            }
+        }
+    }
+
+    @Test
+    fun descriptionSurvivesWriting() {
+        val description = plan(3.0, Ending.INTERRUPT, true).description
+        assertEquals(description, Description.parse(description.encode()))
+        assertNull(Description.parse("not a description"))
+        assertNull(Description.parse("1920 1080 30\np x 0 part0"))
     }
 }

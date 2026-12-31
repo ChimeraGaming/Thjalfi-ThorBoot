@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,19 +44,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val Amber = Color(0xFFE9B44C)
-private val Grey = Color(0xFFA3A8AD)
+val Amber = Color(0xFFE9B44C)
+val Grey = Color(0xFFA3A8AD)
 
-private val Colours = darkColorScheme(
+val Colours = darkColorScheme(
     primary = Amber,
     onPrimary = Color(0xFF131517),
     background = Color(0xFF131517),
     onBackground = Color(0xFFECEDEE),
     surface = Color(0xFF131517),
     onSurface = Color(0xFFECEDEE),
+    surfaceVariant = Color(0xFF2B2F33),
+    onSurfaceVariant = Color(0xFFECEDEE),
+    surfaceContainerHighest = Color(0xFF2B2F33),
+    secondaryContainer = Color(0xFF3A3F44),
     outline = Color(0xFF50565C),
     outlineVariant = Color(0xFF2B2F33),
 )
+
+enum class Tab(val title: Int) { FAST_BOOT(R.string.fast_boot), IMAGE(R.string.image_boot) }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,6 +76,8 @@ class MainActivity : ComponentActivity() {
 private fun App(manager: BootManager) {
     val scope = rememberCoroutineScope()
     var snapshot by remember { mutableStateOf<Snapshot?>(null) }
+    var tab by remember { mutableStateOf(Tab.FAST_BOOT) }
+    val editor = remember { ImageEditor() }
     var busy by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -97,8 +106,19 @@ private fun App(manager: BootManager) {
             .safeDrawingPadding()
             .padding(horizontal = 28.dp, vertical = 16.dp),
     ) {
-        Header(snapshot, busy)
+        Header(snapshot, busy, tab) { tab = it }
         val current = snapshot
+        if (tab == Tab.IMAGE) {
+            ImageScreen(
+                editor = editor,
+                canApply = current?.state?.supported == true && !busy,
+                applied = current?.restartNeeded == true && current.state.config.customAnimation,
+                applyError = error,
+                apply = { file -> perform({ manager.useCustom(file) }) },
+                restart = { perform({ manager.restart(); ShellResult(0, "") }) },
+            )
+            return@Column
+        }
         if (current == null) {
             if (!busy) {
                 Body(stringResource(R.string.no_root), Modifier.padding(vertical = 16.dp))
@@ -118,14 +138,20 @@ private fun App(manager: BootManager) {
 }
 
 @Composable
-private fun Header(snapshot: Snapshot?, busy: Boolean) {
+private fun Header(snapshot: Snapshot?, busy: Boolean, tab: Tab, onTab: (Tab) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.title), color = Colours.onBackground, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             Body(stringResource(R.string.tagline))
         }
+        Tab.entries.forEach {
+            TextButton(onClick = { onTab(it) }) {
+                Text(stringResource(it.title), color = if (it == tab) Amber else Grey, fontSize = 16.sp)
+            }
+        }
         Body(
-            when {
+            modifier = Modifier.padding(start = 20.dp, bottom = 12.dp),
+            text = when {
                 busy -> stringResource(R.string.working)
                 snapshot != null -> stringResource(R.string.device_line, snapshot.state.model, snapshot.state.firmware)
                 else -> ""
@@ -149,8 +175,9 @@ private fun Options(
     fun act(vararg actions: () -> ShellResult) = perform(actions)
 
     if (!state.supported) Notice(stringResource(R.string.wrong_device))
+    if (config.customAnimation) Body(stringResource(R.string.custom_active), Modifier.padding(vertical = 8.dp))
     if (state.guardTripped) Notice(stringResource(R.string.guard_tripped))
-    if (config.otherModule) Notice(stringResource(R.string.other_module))
+    if (config.otherAnimation) Notice(stringResource(R.string.other_module))
     error?.let { Notice(stringResource(R.string.failed, it)) }
 
     Option(R.string.fast_boot, R.string.fast_boot_note, config.skipAnimation && config.displayFix, enabled, large = true) { on ->
@@ -176,7 +203,7 @@ private fun Options(
 
     OutlinedButton(
         onClick = { act({ manager.setSkipAnimation(false) }, { manager.setDisplayFix(false) }) },
-        enabled = !busy && (config.skipAnimation || config.displayFix || state.guardTripped),
+        enabled = !busy && (config.animation != null || config.displayFix || state.guardTripped),
         modifier = Modifier.padding(top = 12.dp),
     ) { Text(stringResource(R.string.restore)) }
     Body(stringResource(R.string.uninstall_note), Modifier.padding(top = 10.dp))
@@ -202,7 +229,7 @@ private fun Option(title: Int, note: Int, checked: Boolean, enabled: Boolean, la
 
 @Composable
 private fun Times(snapshot: Snapshot) {
-    val stock = BootStats.of(snapshot.records, BootConfig(skipAnimation = false, displayFix = false, otherModule = false))
+    val stock = BootStats.of(snapshot.records, BootConfig.STOCK)
     val current = BootStats.of(snapshot.records, snapshot.bootedWith)
     Text(
         stringResource(R.string.times),
@@ -251,8 +278,8 @@ private fun seconds(millis: Double?) =
     if (millis == null) stringResource(R.string.none) else stringResource(R.string.seconds, millis / 1000)
 
 @Composable
-private fun Notice(text: String) = Text(text, Modifier.padding(vertical = 8.dp), color = Amber, fontSize = 15.sp)
+fun Notice(text: String) = Text(text, Modifier.padding(vertical = 8.dp), color = Amber, fontSize = 15.sp)
 
 @Composable
-private fun Body(text: String, modifier: Modifier = Modifier) = 
+fun Body(text: String, modifier: Modifier = Modifier) = 
     Text(text, modifier, color = Grey, fontSize = 13.sp, lineHeight = 17.sp)

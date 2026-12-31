@@ -2,8 +2,8 @@ package com.chimeragaming.thorboot
 
 object Scripts {
     // The boot animation service runs as its own user and cannot read app storage.
-    private const val DIR = "/data/local/thorboot"
-    const val ANIMATION = "$DIR/bootanimation.zip"
+    const val DIR = "/data/local/thorboot"
+    const val BLANK = "blank.zip"
     private const val MODULE = "/data/adb/modules/thorboot"
     private const val PROPERTY = "persist.sys.customanim.boot"
 
@@ -22,25 +22,28 @@ object Scripts {
         exit 0
     """.trimIndent()
 
-    fun skipAnimation(source: String) = """
+    fun useAnimation(source: String, name: String) = """
         set -e
         mkdir -p $DIR
         chmod 755 $DIR
-        cp '$source' $ANIMATION.new
-        chmod 644 $ANIMATION.new
-        mv $ANIMATION.new $ANIMATION
-        setprop $PROPERTY $ANIMATION
-        [ "${'$'}(getprop $PROPERTY)" = $ANIMATION ]
+        cp '$source' $DIR/$name.new
+        chmod 644 $DIR/$name.new
+        mv $DIR/$name.new $DIR/$name
+        setprop $PROPERTY $DIR/$name
+        [ "${'$'}(getprop $PROPERTY)" = $DIR/$name ]
+        for f in $DIR/*; do
+          [ "${'$'}f" = $DIR/$name ] || rm -f "${'$'}f"
+        done
     """.trimIndent()
 
     // Only clears the setting when it is ours, so another tool's animation is left alone.
     val stockAnimation = """
-        if [ "${'$'}(getprop $PROPERTY)" = $ANIMATION ]; then
-          resetprop -p --delete $PROPERTY || exit 1
-        fi
-        rm -f $ANIMATION
-        rmdir $DIR 2>/dev/null
-        [ "${'$'}(getprop $PROPERTY)" != $ANIMATION ]
+        case "${'$'}(getprop $PROPERTY)" in
+          $DIR/*) resetprop -p --delete $PROPERTY || exit 1 ;;
+        esac
+        rm -rf $DIR
+        case "${'$'}(getprop $PROPERTY)" in $DIR/*) exit 1 ;; esac
+        exit 0
     """.trimIndent()
 
     /*

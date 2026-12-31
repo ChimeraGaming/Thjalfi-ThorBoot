@@ -1,18 +1,21 @@
 package com.chimeragaming.thorboot
 
-/** What the next start will use. */
-data class BootConfig(val skipAnimation: Boolean, val displayFix: Boolean, val otherModule: Boolean) {
-    val isStock get() = !skipAnimation && !displayFix && !otherModule
+/** What the next start will use. The animation is a file name from [Scripts.DIR], or null for stock. */
+data class BootConfig(val animation: String?, val displayFix: Boolean, val otherAnimation: Boolean) {
+    val isStock get() = animation == null && !displayFix && !otherAnimation
+    val skipAnimation get() = animation == Scripts.BLANK
+    val customAnimation get() = animation != null && !skipAnimation
 
-    fun key() = listOf(skipAnimation, displayFix, otherModule).joinToString("") { if (it) "1" else "0" }
+    fun key() = "${animation ?: "stock"}:${if (displayFix) 1 else 0}:${if (otherAnimation) 1 else 0}"
 
     companion object {
-        fun fromKey(key: String): BootConfig? =
-            if (key.length == 3 && key.all { it == '0' || it == '1' }) {
-                BootConfig(key[0] == '1', key[1] == '1', key[2] == '1')
-            } else {
-                null
-            }
+        val STOCK = BootConfig(null, displayFix = false, otherAnimation = false)
+
+        fun fromKey(key: String): BootConfig? {
+            val parts = key.split(':')
+            if (parts.size != 3) return null
+            return BootConfig(parts[0].takeIf { it != "stock" }, parts[1] == "1", parts[2] == "1")
+        }
     }
 }
 
@@ -34,15 +37,17 @@ data class DeviceState(
                 if (at > 0) line.substring(0, at) to line.substring(at + 1).trim() else null
             }.toMap()
             val bootId = values["boot_id"]?.takeIf { it.isNotEmpty() } ?: return null
+            val path = values["animation"].orEmpty()
+            val ours = path.startsWith(Scripts.DIR + "/")
             return DeviceState(
                 bootId = bootId,
                 model = values["model"].orEmpty(),
                 firmware = values["firmware"].orEmpty(),
                 sdk = values["sdk"]?.toIntOrNull() ?: 0,
                 config = BootConfig(
-                    skipAnimation = values["animation"] == Scripts.ANIMATION,
+                    animation = if (ours) path.substringAfterLast('/') else null,
                     displayFix = values["fix"] == "1",
-                    otherModule = values["other"] == "1",
+                    otherAnimation = values["other"] == "1" || (path.isNotEmpty() && !ours),
                 ),
                 guardTripped = values["guard"] == "1",
                 bootMillis = values["boot_ms"]?.toLongOrNull(),
