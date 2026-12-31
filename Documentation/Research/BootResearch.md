@@ -284,7 +284,7 @@ These times leave out the bootloader. Power-on to launcher has not been measured
 - YouTube short: page and visible comments read. No technical detail there.
 - The four Reddit links: not read, the site blocked access.
 
-Using code from either project would require releasing ThorBoot under GPL-3.0. No code has been taken from them.
+Both projects use GPL-3.0, as ThorBoot does. No code has been taken from them.
 
 ## Next tests
 

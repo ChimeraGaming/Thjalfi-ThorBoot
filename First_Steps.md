@@ -1,0 +1,51 @@
+# ThorBoot - Getting started
+
+## Contents
+
+- [01] [Before you install](#01-before-you-install)
+- [02] [Install and set up](#02-install-and-set-up)
+- [03] [If something does not work](#03-if-something-does-not-work)
+- [04] [For developers](#04-for-developers)
+
+## [01] Before you install
+
+You need an AYN Thor with Android 13 and root through Magisk. ThorBoot has been
+tested on firmware V1.0.0.377. It does not unlock the bootloader or root the
+device for you.
+
+Remove or turn off other boot animation modules first. ThorBoot tells you when
+it finds one.
+
+## [02] Install and set up
+
+1. Download the APK from
+   [GitHub Releases](https://github.com/ChimeraGaming/ThorBoot/releases) and
+   install it.
+2. Open ThorBoot and allow root when Magisk asks.
+3. For the fastest start, turn on **Fast Boot**. For your own picture or video,
+   open **Image** or **Video** instead and choose the top or bottom screen.
+4. Tap **Preview** to check it, then **Use at startup**.
+5. Restart the Thor.
+
+Fast Boot shows a black screen, so turning it on replaces your own picture or
+video. Save your screens in **Saved** first if you want to come back to them.
+
+## [03] If something does not work
+
+Open ThorBoot, tap **Restore stock startup** and restart.
+
+If the Thor does not finish starting, the display fix turns itself off after two
+unfinished starts. You can also start in Magisk's safe mode, which turns off all
+modules.
+
+If the problem remains,
+[open an issue](https://github.com/ChimeraGaming/ThorBoot/issues) with the app
+version, firmware version, Magisk version, your other modules and the steps to
+reproduce it. Leave serial numbers and personal files out of public reports.
+
+## [04] For developers
+
+Start with [Building](Documentation/GettingStarted/Building.md) and
+[Contributing](CONTRIBUTING.md). The
+[architecture guide](Documentation/Development/Architecture.md) explains where
+the code lives.
