@@ -244,10 +244,32 @@ In captures taken at 1240 x 1080, the bottom screen shows the left part of a 192
 
 Each screen shows one layer stack. Early in the start both screens show stack 0, which is where the Thor's player draws. ThorBoot starts a second player that moves the bottom screen to stack 4, the one Android gives it later, and draws there. Magisk starts it about 5.1 seconds after the kernel, and its first frame appears at about 5.9, together with the top one.
 
-- Around 7 seconds, Android points the bottom screen back at stack 0. The player repeats its own setting on every frame until the top animation ends.
+- Around 7 seconds, Android points the bottom screen back at stack 0, once. The player repeats its own setting until the top animation ends, see below.
 - The bottom screen is mounted sideways, so the player has to set its rotation as well.
 - Asking Android's display service for its settings at the end of the start blocked it for about 2 seconds in one start. The player now waits 10 seconds after the start before checking them.
 - The player removes its picture when the top animation ends, and stops itself if anything goes wrong.
+
+#### Keeping the top picture off the bottom screen
+
+Android's change shows the top picture on the bottom screen for a moment. Someone watching a start with an early version saw this. SurfaceFlinger uses the last setting it received before each frame, and a call that sets it waits for the next frame. So the timing matters more than how often it is repeated.
+
+This was measured on a running Thor at 120 Hz. A second process made the same change as Android about 40 to 45 times per test, at random moments, while SurfaceFlinger's layer trace recorded each frame.
+
+| When the setting is repeated | Frames showing the wrong screen |
+| --- | :-: |
+| 16 ms after the last one (early version) | 19 |
+| 4 ms after the last one | 20 |
+| 1 ms after the last one | 33 |
+| As soon as possible | 36 |
+| 3 ms before each frame | 13 |
+| 2 ms before each frame | 8 |
+| 1 ms before each frame | 5 |
+| 0.3 ms before each frame, often too late | 20 |
+| 1.5, 1.0 and 0.5 ms before each frame, from three threads | 2 |
+
+ThorBoot uses the last method, with a fourth thread that follows the frame timing. In a real start recorded with the layer trace, the bottom screen kept its own picture in every recorded frame from 6.05 to 10.16 seconds. That is one start, and the test above suggests a single wrong frame can still happen now and then.
+
+#### Timing
 
 | Bottom screen | Starts | Boot completed | Home screen drawn |
 | --- | --- | --- | --- |

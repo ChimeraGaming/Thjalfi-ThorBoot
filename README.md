@@ -14,6 +14,9 @@ show your own picture or video on each screen.
 It needs root through Magisk. It has been tested on one AYN Thor with
 Android 13, firmware V1.0.0.377.
 
+<img width="800" alt="ThorBoot on the top screen" src="Documentation/Images/TopScreen.png">
+<img width="517" alt="ThorBoot on the bottom screen" src="Documentation/Images/BottomScreen.png">
+
 ## Features
 
 | Feature | Top screen | Bottom screen |
