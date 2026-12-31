@@ -96,7 +96,7 @@ Step 2 is absent from the Android 13 source. It was tested with a file in `/data
 
 ## Boot stages
 
-Times are seconds since the kernel started. Time before that is not visible to Android and needs filming.
+Times are seconds since the kernel started. Time before that is covered under [Initial AYN logo](#initial-ayn-logo).
 
 | Time | Stage | Controlled by |
 | --- | --- | --- |
@@ -178,7 +178,23 @@ ThorBoot therefore puts a single short part first and the main image second. JPE
 
 ThorBoot can replace the picture with a black one of the same size. The write was made on the test device, read back with a matching checksum, and followed by a normal start (8.64 seconds, no crash). The app then put the original back, confirmed by checksum, and hid it again. Whether the logo is gone from both screens still has to be confirmed by eye, so hiding it stays **Experimental**.
 
-This writes to a real partition, so Magisk cannot undo it, and a firmware update may bring the logo back. It is not expected to save time. ThorBoot only writes when the checksum of the whole partition matches the logo in firmware V1.0.0.377 or its own black version. It saves the original in `/data/adb/thorboot` first, leaves the header alone, and checks the result.
+This writes to a real partition, so Magisk cannot undo it, and a firmware update may bring the logo back. It does not save time.
+
+The kernel log includes the bootloader's own clock readings:
+
+| Stage | Logo shown (40 starts) | Logo black (5 starts) |
+| --- | --- | --- |
+| Firmware, before the Android bootloader | 2.55 to 2.71 | 2.72 to 2.78 |
+| Android bootloader | 0.49 to 0.51 | 0.49 to 0.50 |
+| Handover to the kernel | 0.40 to 0.41 | about 0.40 |
+
+The bootloader took the same time either way, so no wait is tied to the logo. The firmware stage grew slowly over the day, before and after the logo change. The cause is not known. The clock may not cover the first moments after the power button is pressed.
+
+The logo stays up while the kernel and Android start. Fixing the display crash shortens that: the first animation frame moved from 10.42 to about 5.7 seconds after the kernel starts.
+
+Turning the animation player off completely (`debug.sf.nobootanimation=1`) gave 8.64, 8.72 and 8.76 seconds, against 8.70 to 8.96 with a blank animation. The gain is too small to separate from normal variation, so ThorBoot does not use it.
+
+ThorBoot only writes when the checksum of the whole partition matches the logo in firmware V1.0.0.377 or its own black version. It saves the original in `/data/adb/thorboot` first, leaves the header alone, and checks the result.
 
 ## Two screens at boot
 
