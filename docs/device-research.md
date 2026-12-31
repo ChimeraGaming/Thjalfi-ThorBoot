@@ -169,6 +169,20 @@ A video that can stop early or loop took no longer to start than a blank screen.
 
 ThorBoot therefore puts a single short part first and the main image second. JPEG frames also work.
 
+### Time until the home screen
+
+Seconds since the kernel started, on the test device's own launcher.
+
+| Setup | Starts | Boot animation ends | Home screen drawn |
+| --- | --- | --- | --- |
+| Stock | 4 | 18.13 to 18.24 | 19.03 to 19.19 |
+| Fast Boot | 4 | 8.67 to 8.93 | 9.63 to 9.96 |
+| Fast Boot, home app, System UI and Settings fully precompiled | 3 | 8.83 to 8.91 | 9.97 to 10.02 |
+
+Android already loads much of this side by side. System UI starts about 7.8 seconds in, while other services are still starting. The home app has to wait until storage is unlocked, and then takes about 0.6 seconds to draw. About 30 more processes start after the home screen is on.
+
+Full precompiling did not help and was undone.
+
 ## Initial AYN logo
 
 - `splash` is 32 MB and has one shared copy, not one per slot.
