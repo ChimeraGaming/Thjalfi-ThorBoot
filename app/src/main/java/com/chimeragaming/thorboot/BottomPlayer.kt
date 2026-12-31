@@ -4,12 +4,14 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import android.os.SystemClock
 import android.system.Os
 import android.util.Log
 import android.view.Surface
 import android.view.SurfaceControl
 import java.io.File
+import java.util.concurrent.locks.LockSupport
 import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 
@@ -27,6 +29,13 @@ object BottomPlayer {
     private const val ABOVE_BOOT_ANIMATION = 0x40000001
     private const val TIMEOUT = 60_000L
     private const val LANDSCAPE = 1
+    private const val CLAIMS_PER_CHECK = 10
+    private val LEADS = listOf(1_500_000L, 1_000_000L, 500_000L)
+    private val FRAME_TIMES = 6_000_000L..18_000_000L
+
+    private data class Frames(val last: Long, val length: Long)
+
+    @Volatile private var frames = Frames(System.nanoTime(), 8_333_333)
     private const val SETTLE = 10_000L
 
     private val properties = Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
@@ -61,7 +70,8 @@ object BottomPlayer {
             .getMethod("setLayerStack", SurfaceControl::class.java, Int::class.javaPrimitiveType)
             .invoke(transaction, layer, STACK)
         transaction.setLayer(layer, ABOVE_BOOT_ANIMATION).setVisibility(layer, true)
-        claim(display)
+        transaction.apply()
+        val keepers = keepScreen(display)
         val surface = Surface(layer)
         val frameTime = 1000.0 / reader.description.fps
         var due = SystemClock.uptimeMillis().toDouble()
@@ -72,7 +82,7 @@ object BottomPlayer {
             while (part.count == 0 || round < part.count) {
                 for (entry in reader.frames[index]) {
                     val picture = reader.decode(entry) ?: continue
-                    if (!hold(display, due)) return handOver(display, id, layer, shown)
+                    if (!waitUntil(due)) return handOver(display, id, layer, shown, keepers)
                     draw(surface, picture)
                     picture.recycle()
                     if (shown++ == 0) Log.i(TAG, "first frame at ${SystemClock.uptimeMillis()}, started at $started")
@@ -86,8 +96,8 @@ object BottomPlayer {
                 if (due == Double.MAX_VALUE) break
             }
         }
-        hold(display, Double.MAX_VALUE)
-        handOver(display, id, layer, shown)
+        waitUntil(Double.MAX_VALUE)
+        handOver(display, id, layer, shown, keepers)
     }
 
     // The picture covers the screen until this process ends, so it must always end.
@@ -112,17 +122,45 @@ object BottomPlayer {
         surface.unlockCanvasAndPost(canvas)
     }
 
-    private fun claim(display: IBinder) {
-        setStack.invoke(transaction, display, STACK)
-        setProjection.invoke(transaction, display, LANDSCAPE, area, area)
-        transaction.apply()
+    /**
+     * Repeats the claim until the top animation has finished. Each frame shows whichever claim came
+     * last, Android's or ours, and applying one waits for the next frame. So ours are sent just
+     * before a frame starts. Sending them as fast as possible puts them early, and Android's win.
+     */
+    private fun keepScreen(display: IBinder): List<Thread> {
+        // Refresh rates change during the start, so one thread does nothing but follow the frames.
+        val follower = claimer(display) { claim ->
+            val before = System.nanoTime()
+            claim()
+            val now = System.nanoTime()
+            if (now - before in FRAME_TIMES) frames = Frames(now, now - before)
+        }
+        return LEADS.map { lead ->
+            claimer(display) { claim ->
+                val (last, length) = frames
+                val now = System.nanoTime()
+                val next = last + ((now + lead - last) / length + 1) * length - lead
+                LockSupport.parkNanos(next - now)
+                claim()
+            }
+        } + follower
     }
 
-    /** Keeps the screen ours until [until]. Returns false once the top animation has finished. */
-    private fun hold(display: IBinder, until: Double): Boolean {
+    private fun claimer(display: IBinder, step: (claim: () -> Unit) -> Unit) = thread {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        val transaction = SurfaceControl.Transaction()
+        val claim = {
+            setStack.invoke(transaction, display, STACK)
+            setProjection.invoke(transaction, display, LANDSCAPE, area, area)
+            transaction.apply()
+        }
+        while (!finished()) repeat(CLAIMS_PER_CHECK) { step(claim) }
+    }
+
+    /** Returns false once the top animation has finished. */
+    private fun waitUntil(until: Double): Boolean {
         while (true) {
             if (finished()) return false
-            claim(display)
             val left = until - SystemClock.uptimeMillis()
             if (left <= 0) return true
             Thread.sleep(minOf(left, 16.0).toLong())
@@ -138,7 +176,8 @@ object BottomPlayer {
      * Android only updates a screen when its own idea of it changes, so leave it as Android expects.
      * Asking takes a lock the start depends on for up to two seconds, so wait until it is over.
      */
-    private fun handOver(display: IBinder, id: Long, layer: SurfaceControl, frames: Int) {
+    private fun handOver(display: IBinder, id: Long, layer: SurfaceControl, frames: Int, keepers: List<Thread>) {
+        keepers.forEach { it.join() }
         transaction.setVisibility(layer, false).apply()
         Log.i(TAG, "finished at ${SystemClock.uptimeMillis()} after $frames frames")
         while (property("sys.boot_completed") != "1") Thread.sleep(500)
