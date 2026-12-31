@@ -176,7 +176,9 @@ ThorBoot therefore puts a single short part first and the main image second. JPE
 - The UEFI settings have `EnableDisplayImageFv = 0x0` and `EnableSecurityHoleForSplashPartition = 0x1`, which point to `splash` as the logo source.
 - No copy of the AYN logo was found in `imagefv`, which holds the battery and temperature pictures.
 
-A black image of the same size should hide the logo, but this is **Experimental**. It writes to a real partition, so Magisk cannot undo it, and a firmware update may restore the logo. It would hide the logo without saving time. ThorBoot should keep this option unavailable until a backup, write, reboot and restore have been tested.
+ThorBoot can replace the picture with a black one of the same size. The write was made on the test device, read back with a matching checksum, and followed by a normal start (8.64 seconds, no crash). The app then put the original back, confirmed by checksum, and hid it again. Whether the logo is gone from both screens still has to be confirmed by eye, so hiding it stays **Experimental**.
+
+This writes to a real partition, so Magisk cannot undo it, and a firmware update may bring the logo back. It is not expected to save time. ThorBoot only writes when the checksum of the whole partition matches the logo in firmware V1.0.0.377 or its own black version. It saves the original in `/data/adb/thorboot` first, leaves the header alone, and checks the result.
 
 ## Two screens at boot
 

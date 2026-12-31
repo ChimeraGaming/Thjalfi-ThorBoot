@@ -129,4 +129,11 @@ class BootTest {
         assertEquals(0f, plan.brightness(89, fadeIn = true, fadeOut = true))
         assertEquals(1f, plan.brightness(0, fadeIn = false, fadeOut = false))
     }
+
+    @Test
+    fun unknownLogoIsNeverTreatedAsSafe() {
+        assertEquals(Logo.STOCK, DeviceState.parse("logo=stock\nboot_id=a")!!.logo)
+        assertEquals(Logo.HIDDEN, DeviceState.parse("logo=hidden\nboot_id=a")!!.logo)
+        assertEquals(Logo.UNKNOWN, DeviceState.parse("boot_id=a")!!.logo)
+    }
 }

@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -216,20 +214,8 @@ fun VideoScreen(
     val noSpace = free < bytes * 2 + 500_000_000
     val ready = !converting && !editor.loading && !tooLongToLoop && !noSpace
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        Column(Modifier.weight(1.2f).verticalScroll(rememberScrollState()).padding(top = 14.dp)) {
-            Player(editor, job.info)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { editor.playing = !editor.playing }, enabled = !converting) {
-                    Text(stringResource(if (editor.playing) R.string.pause else R.string.play))
-                }
-                Body(stringResource(R.string.seconds, editor.position))
-                Body(stringResource(R.string.drag_hint), Modifier.weight(1f).padding(start = 16.dp))
-                TextButton(onClick = ::pick, enabled = !converting) { Text(stringResource(R.string.change_video)) }
-            }
-            Timeline(editor, job.info, !converting)
-        }
-        Column(Modifier.weight(1f)) {
+    Panes(
+        actions = {
             if (converting) {
                 Progress(editor, job.plan.frames)
             } else {
@@ -244,11 +230,22 @@ fun VideoScreen(
                     onRestart = restart,
                 )
             }
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-                Details(job, bytes, free, noSpace, tooLongToLoop)
-                if (!converting) Settings(editor)
+        },
+        second = {
+            Details(job, bytes, free, noSpace, tooLongToLoop)
+            if (!converting) Settings(editor)
+        },
+    ) {
+        Player(editor, job.info)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { editor.playing = !editor.playing }, enabled = !converting) {
+                Text(stringResource(if (editor.playing) R.string.pause else R.string.play))
             }
+            Body(stringResource(R.string.seconds, editor.position))
+            Body(stringResource(R.string.drag_hint), Modifier.weight(1f).padding(start = 16.dp))
+            TextButton(onClick = ::pick, enabled = !converting) { Text(stringResource(R.string.change_video)) }
         }
+        Timeline(editor, job.info, !converting)
     }
 }
 
@@ -310,6 +307,7 @@ private fun Timeline(editor: VideoEditor, info: VideoInfo, enabled: Boolean) {
 private fun Player(editor: VideoEditor, info: VideoInfo) {
     Box(
         Modifier
+            .padding(top = 14.dp)
             .fillMaxWidth(0.76f)
             .aspectRatio(ImageBoot.WIDTH.toFloat() / ImageBoot.HEIGHT)
             .border(1.dp, Colours.outline)

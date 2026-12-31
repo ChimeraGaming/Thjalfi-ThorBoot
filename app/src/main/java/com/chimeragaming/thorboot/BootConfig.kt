@@ -19,6 +19,8 @@ data class BootConfig(val animation: String?, val displayFix: Boolean, val other
     }
 }
 
+enum class Logo { STOCK, HIDDEN, UNKNOWN }
+
 data class DeviceState(
     val bootId: String,
     val model: String,
@@ -27,6 +29,7 @@ data class DeviceState(
     val config: BootConfig,
     val guardTripped: Boolean,
     val bootMillis: Long?,
+    val logo: Logo,
 ) {
     val supported get() = model == "AYN Thor" && sdk == 33
 
@@ -51,6 +54,11 @@ data class DeviceState(
                 ),
                 guardTripped = values["guard"] == "1",
                 bootMillis = values["boot_ms"]?.toLongOrNull(),
+                logo = when (values["logo"]) {
+                    "stock" -> Logo.STOCK
+                    "hidden" -> Logo.HIDDEN
+                    else -> Logo.UNKNOWN
+                },
             )
         }
     }

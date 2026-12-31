@@ -4,16 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -105,7 +103,7 @@ private fun App(manager: BootManager) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
-            .padding(horizontal = 28.dp, vertical = 16.dp),
+            .padding(horizontal = if (wideScreen()) 28.dp else 20.dp, vertical = if (wideScreen()) 16.dp else 8.dp),
     ) {
         Header(snapshot, busy, tab) { tab = it }
         val current = snapshot
@@ -138,37 +136,37 @@ private fun App(manager: BootManager) {
             }
             return@Column
         }
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-            Column(Modifier.weight(1.25f).verticalScroll(rememberScrollState())) {
-                Options(current, busy, error, manager, ::perform)
-            }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Times(current)
-            }
+        Panes(leftWeight = 1.25f, second = { Times(current) }) {
+            Options(current, busy, error, manager, ::perform)
         }
     }
 }
 
 @Composable
 private fun Header(snapshot: Snapshot?, busy: Boolean, tab: Tab, onTab: (Tab) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
+    val status = when {
+        busy -> stringResource(R.string.working)
+        snapshot != null -> stringResource(R.string.device_line, snapshot.state.model, snapshot.state.firmware)
+        else -> ""
+    }
+    val wide = wideScreen()
+    Row(Modifier.fillMaxWidth().padding(bottom = if (wide) 12.dp else 0.dp), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.title), color = Colours.onBackground, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            Body(stringResource(R.string.tagline))
+            Text(stringResource(R.string.title), color = Colours.onBackground, fontSize = if (wide) 22.sp else 20.sp, fontWeight = FontWeight.SemiBold)
+            if (wide) Body(stringResource(R.string.tagline))
         }
         Tab.entries.forEach {
             TextButton(onClick = { onTab(it) }) {
                 Text(stringResource(it.title), color = if (it == tab) Amber else Grey, fontSize = 16.sp)
             }
         }
-        Body(
-            modifier = Modifier.padding(start = 20.dp, bottom = 12.dp),
-            text = when {
-                busy -> stringResource(R.string.working)
-                snapshot != null -> stringResource(R.string.device_line, snapshot.state.model, snapshot.state.firmware)
-                else -> ""
-            },
-        )
+        if (wide) Body(status, Modifier.padding(start = 20.dp, bottom = 12.dp))
+    }
+    if (!wide) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            Body(stringResource(R.string.tagline), Modifier.weight(1f))
+            Body(status)
+        }
     }
     HorizontalDivider()
 }
@@ -210,12 +208,31 @@ private fun Options(
     Option(R.string.fix_delay, R.string.fix_delay_note, config.displayFix, enabled) { on ->
         act({ manager.setDisplayFix(on) })
     }
-    Option(R.string.logo, R.string.logo_note, checked = false, enabled = false) {}
+    var asking by remember { mutableStateOf(false) }
+    val known = state.logo != Logo.UNKNOWN
+    Option(R.string.logo, if (known) R.string.logo_note else R.string.logo_unknown, state.logo == Logo.HIDDEN, enabled && known) { on ->
+        if (on) asking = true else act({ manager.setLogoHidden(false) })
+    }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.logo_title)) },
+            text = { Text(stringResource(R.string.logo_warning)) },
+            confirmButton = {
+                Button(onClick = { asking = false; act({ manager.setLogoHidden(true) }) }) { Text(stringResource(R.string.logo_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
+            containerColor = Colours.surfaceVariant,
+        )
+    }
     HorizontalDivider()
 
     OutlinedButton(
-        onClick = { act({ manager.setSkipAnimation(false) }, { manager.setDisplayFix(false) }) },
-        enabled = !busy && (config.animation != null || config.displayFix || state.guardTripped),
+        onClick = {
+            val logo = if (state.logo == Logo.HIDDEN) arrayOf({ manager.setLogoHidden(false) }) else emptyArray()
+            act({ manager.setSkipAnimation(false) }, { manager.setDisplayFix(false) }, *logo)
+        },
+        enabled = !busy && (state.logo == Logo.HIDDEN || config.animation != null || config.displayFix || state.guardTripped),
         modifier = Modifier.padding(top = 12.dp),
     ) { Text(stringResource(R.string.restore)) }
     Body(stringResource(R.string.uninstall_note), Modifier.padding(top = 10.dp))

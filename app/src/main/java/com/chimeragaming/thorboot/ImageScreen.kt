@@ -16,15 +16,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -147,15 +144,8 @@ fun ImageScreen(
         return
     }
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        Column(Modifier.weight(1.2f).verticalScroll(rememberScrollState()).padding(top = 14.dp)) {
-            Editor(editor, image)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Body(stringResource(R.string.drag_hint), Modifier.weight(1f))
-                TextButton(onClick = { picker.launch(arrayOf("image/*")) }, enabled = !working) { Text(stringResource(R.string.change_image)) }
-            }
-        }
-        Column(Modifier.weight(1f)) {
+    Panes(
+        actions = {
             Actions(
                 enabled = !working,
                 canApply = canApply,
@@ -167,7 +157,13 @@ fun ImageScreen(
                 onRestart = restart,
             )
             if (working) Body(stringResource(R.string.working))
-            Column(Modifier.verticalScroll(rememberScrollState())) { Settings(editor) }
+        },
+        second = { Settings(editor) },
+    ) {
+        Editor(editor, image)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Body(stringResource(R.string.drag_hint), Modifier.weight(1f))
+            TextButton(onClick = { picker.launch(arrayOf("image/*")) }, enabled = !working) { Text(stringResource(R.string.change_image)) }
         }
     }
 }
@@ -176,7 +172,8 @@ fun ImageScreen(
 private fun Editor(editor: ImageEditor, image: Bitmap) {
     Canvas(
         Modifier
-            .fillMaxWidth()
+            .padding(top = 14.dp)
+            .fillMaxWidth(if (wideScreen()) 1f else 0.76f)
             .aspectRatio(ImageBoot.WIDTH.toFloat() / ImageBoot.HEIGHT)
             .border(1.dp, Colours.outline)
             .clipToBounds()

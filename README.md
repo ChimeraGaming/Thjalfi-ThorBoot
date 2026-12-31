@@ -9,6 +9,7 @@ This is an early version. It can:
 - Skip the Thor animation
 - Show your own picture or video while the Thor starts, with a full-screen preview
 - Fix a display crash that adds about 4 seconds to most starts
+- Hide the AYN logo (experimental)
 - Restore stock startup
 - Record startup times and compare them with stock
 
@@ -19,6 +20,8 @@ It has been tested on one AYN Thor with Android 13, firmware V1.0.0.377. The mea
 Use **Restore stock startup** in the app, then restart. Do this before uninstalling.
 
 If the Thor does not start properly, the display fix turns itself off after two unfinished starts. You can also start in Magisk's safe mode, which turns off all modules.
+
+Hiding the AYN logo writes to its own partition, so safe mode does not undo it. ThorBoot saves the original logo first, and **Restore stock startup** puts it back.
 
 ## Building
 
