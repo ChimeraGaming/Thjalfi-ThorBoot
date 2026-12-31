@@ -291,6 +291,7 @@ private fun Times(snapshot: Snapshot) {
         Text(summary, Modifier.padding(top = 8.dp), color = if (stock == null) Grey else Amber, fontSize = 16.sp)
     }
     Body(stringResource(R.string.times_note), Modifier.padding(top = 10.dp))
+    Body(stringResource(R.string.icon_credit), Modifier.padding(top = 10.dp))
 }
 
 @Composable

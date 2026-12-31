@@ -124,4 +124,5 @@
     <string name="logo_title">Hide the AYN logo?</string>
     <string name="logo_warning">The logo is stored outside Android, so this writes to its own partition. ThorBoot saves the original first and checks the result. Do not turn the Thor off while it is working.</string>
     <string name="logo_confirm">Hide logo</string>
+    <string name="icon_credit">The app icon image was generated with Gemini AI.</string>
 </resources>

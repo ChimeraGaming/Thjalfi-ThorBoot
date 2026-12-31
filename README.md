@@ -1,5 +1,7 @@
 # Thjalfi - ThorBoot
 
+<img src="docs/images/logo.png" alt="ThorBoot logo" width="200">
+
 Your boot. Your way.
 
 ThorBoot changes how the AYN Thor starts up. It needs root through Magisk.
@@ -26,3 +28,7 @@ Hiding the AYN logo writes to its own partition, so safe mode does not undo it. 
 ## Building
 
 Install the Android SDK, then run `gradlew assembleDebug`.
+
+## Credits
+
+The logo image was generated with Gemini AI.
