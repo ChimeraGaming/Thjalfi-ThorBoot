@@ -6,6 +6,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -161,5 +162,27 @@ class BootTest {
         """.trimIndent()
         assertEquals(ScreenState(4, 1, listOf(0, 0, 1240, 1080), listOf(0, -1, 1240, 1079)), ScreenState.parse(dump, 2))
         assertNull(ScreenState.parse(dump, 3))
+    }
+
+    @Test
+    fun importedAnimationsMustSuitTheScreen() {
+        fun check(text: String, screen: ThorScreen, vararg frames: Int) = Description.parse(text)!!.problemOn(screen, frames.toList())
+        val good = "1920 1080 30\nc 1 0 part0\np 0 0 part1"
+        assertNull(check(good, ThorScreen.TOP, 1, 120))
+        assertNotNull(check(good, ThorScreen.TOP, 1, 121))
+        assertNotNull(check(good, ThorScreen.BOTTOM, 1, 1))
+        assertNull(check("1240 1080 30\nc 1 0 part0\np 0 0 part1", ThorScreen.BOTTOM, 1, 900))
+        assertNull(check("1920 1080 30\nc 1 0 part0", ThorScreen.TOP, 1800))
+        assertNotNull(check("1920 1080 30\nc 1 0 part0", ThorScreen.TOP, 1801))
+        assertNotNull(check("1920 1080 30\np 1 2000000000 part0", ThorScreen.TOP, 1))
+    }
+
+    @Test
+    fun savedNamesAreSafeAsFileNames() {
+        assertEquals("Untitled", SavedScreens.cleanName(" \n "))
+        assertEquals(40, SavedScreens.cleanName("x".repeat(90)).length)
+        assertEquals("___a_b.thorboot", SavedScreens.fileName(SavedScreen(java.io.File("x"), "../a/b")))
+        assertEquals(PairInfo(1, "a=b"), PairInfo.parse("version=1\nname=a=b\n"))
+        assertEquals(0, PairInfo.parse("junk").version)
     }
 }

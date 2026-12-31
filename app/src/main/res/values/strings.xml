@@ -129,4 +129,17 @@
     <string name="bottom_screen">Bottom screen</string>
     <string name="remove_bottom">Remove</string>
     <string name="bottom_note">The bottom screen stops when the top one does.</string>
+    <string name="saved_tab">Saved</string>
+    <string name="saved_intro">A saved screen keeps the top and bottom together. Tap a picture to preview it.</string>
+    <string name="save_current">Save current screens</string>
+    <string name="import_file">Import</string>
+    <string name="imported_name">Imported</string>
+    <string name="share">Share</string>
+    <string name="export">Export</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="delete_note">This removes the saved copy. Your current startup stays as it is.</string>
+    <string name="name_title">Name</string>
+    <string name="save">Save</string>
 </resources>

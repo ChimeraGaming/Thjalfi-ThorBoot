@@ -11,6 +11,7 @@ This is an early version. It can:
 - Skip the Thor animation
 - Show your own picture or video while the Thor starts, with a full-screen preview
 - Show a different picture or video on each screen (experimental)
+- Save pairs of screens, and share, export and import them as one `.thorboot` file
 - Fix a display crash that adds about 4 seconds to most starts
 - Hide the AYN logo (experimental)
 - Restore stock startup
@@ -29,6 +30,8 @@ Hiding the AYN logo writes to its own partition, so safe mode does not undo it. 
 ## Building
 
 Install the Android SDK, then run `gradlew assembleDebug`.
+
+Any `.thorboot` files in `app/src/main/assets/stock` come with the app as saved screens.
 
 ## Credits
 

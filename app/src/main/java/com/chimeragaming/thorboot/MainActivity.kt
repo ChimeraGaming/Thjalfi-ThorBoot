@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,7 +63,7 @@ val Colours = darkColorScheme(
     outlineVariant = Color(0xFF2B2F33),
 )
 
-enum class Tab(val title: Int) { FAST_BOOT(R.string.fast_boot), IMAGE(R.string.image_boot), VIDEO(R.string.video_boot) }
+enum class Tab(val title: Int) { FAST_BOOT(R.string.fast_boot), IMAGE(R.string.image_boot), VIDEO(R.string.video_boot), SAVED(R.string.saved_tab) }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -119,6 +120,10 @@ private fun App(manager: BootManager) {
             val screens = @Composable {
                 ScreenPicker(screen, { screen = it }, config?.bottom != null && !busy) { perform({ manager.clearBottom() }) }
             }
+            if (tab == Tab.SAVED) {
+                SavedTab(manager, config, canApply, applied, error, { saved -> perform({ manager.use(saved) }) }, restart)
+                return@Column
+            }
             // Each screen has its own editor state, so switching must not carry any over.
             key(screen) {
                 if (tab == Tab.IMAGE) {
@@ -156,7 +161,7 @@ private fun Header(snapshot: Snapshot?, busy: Boolean, tab: Tab, onTab: (Tab) ->
             if (wide) Body(stringResource(R.string.tagline))
         }
         Tab.entries.forEach {
-            TextButton(onClick = { onTab(it) }) {
+            TextButton(onClick = { onTab(it) }, contentPadding = PaddingValues(horizontal = if (wide) 12.dp else 8.dp)) {
                 Text(stringResource(it.title), color = if (it == tab) Amber else Grey, fontSize = 16.sp)
             }
         }

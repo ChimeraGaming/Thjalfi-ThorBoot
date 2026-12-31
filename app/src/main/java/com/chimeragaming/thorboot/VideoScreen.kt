@@ -154,8 +154,6 @@ class VideoEditor(val screen: ThorScreen) {
     }
 }
 
-// Looping keeps every frame uncompressed. This many take about 1 GB at full size.
-private const val LOOP_FRAMES = 120
 private const val STOCK_BYTES = 130_000_000L
 
 @Composable
@@ -212,7 +210,7 @@ fun VideoScreen(
     val bytes = job.plan.frames * editor.bytesPerFrame
     val free = remember(job.plan.frames) { context.cacheDir.usableSpace }
     // The bottom screen has its own player, which reads frames as it goes.
-    val tooLongToLoop = job.screen == ThorScreen.TOP && job.plan.ending == VideoEnding.LOOP && job.plan.frames > LOOP_FRAMES
+    val tooLongToLoop = job.screen == ThorScreen.TOP && job.plan.ending == VideoEnding.LOOP && job.plan.frames > Description.LOOP_FRAMES
     // One copy is made in the app and a second when it is applied.
     val noSpace = free < bytes * 2 + 500_000_000
     val ready = !converting && !editor.loading && !tooLongToLoop && !noSpace
@@ -262,7 +260,7 @@ private fun Details(job: VideoJob, bytes: Long, free: Long, noSpace: Boolean, to
     Body(stringResource(R.string.result_line, job.screen.width, job.screen.height, plan.seconds, plan.fps, plan.frames))
     Body(stringResource(R.string.size_line, bytes / 1e6, free / 1e9))
     if (noSpace) Notice(stringResource(R.string.warn_space))
-    if (tooLongToLoop) Notice(stringResource(R.string.warn_loop, LOOP_FRAMES))
+    if (tooLongToLoop) Notice(stringResource(R.string.warn_loop, Description.LOOP_FRAMES))
     val delay = plan.seconds - READY_SECONDS
     if (job.screen == ThorScreen.TOP && plan.ending in listOf(VideoEnding.FINISH, VideoEnding.HOLD_LAST) && delay >= 1) Notice(stringResource(R.string.warn_delay, delay))
     if (bytes > STOCK_BYTES) Notice(stringResource(R.string.warn_large))

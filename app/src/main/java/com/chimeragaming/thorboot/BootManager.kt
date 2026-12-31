@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 
 data class Snapshot(val state: DeviceState, val bootedWith: BootConfig, val records: List<BootRecord>) {
     val restartNeeded get() = state.config != bootedWith
@@ -39,6 +40,32 @@ class BootManager(private val context: Context) {
         return when (screen) {
             ThorScreen.TOP -> use(file, name)
             ThorScreen.BOTTOM -> RootShell.run(BottomScripts.use(file.path, name, context.packageCodePath))
+        }
+    }
+
+    fun use(saved: SavedScreen): ShellResult {
+        val steps = ThorScreen.entries.map { screen ->
+            {
+                when {
+                    saved.has(screen) -> useCustom(saved.file(screen), screen)
+                    screen == ThorScreen.TOP -> setSkipAnimation(false)
+                    else -> clearBottom()
+                }
+            }
+        }
+        return steps.map { it() }.firstOrNull { !it.ok } ?: ShellResult(0, "")
+    }
+
+    /** The files in use belong to root, so root copies them into files the app already owns. */
+    fun saveCurrent(store: SavedScreens, name: String) = store.add(name) { saved ->
+        val config = read()?.state?.config ?: throw IOException("no root access")
+        val top = config.animation?.takeIf { !config.skipAnimation }?.let { "${Scripts.DIR}/$it" }
+        val bottom = config.bottom?.let { "${BottomScripts.DIR}/$it" }
+        for ((screen, source) in listOf(ThorScreen.TOP to top, ThorScreen.BOTTOM to bottom)) {
+            if (source == null) continue
+            val file = saved.file(screen).apply { createNewFile() }
+            val result = RootShell.run("cat '$source' > '${file.path}'")
+            if (!result.ok) throw IOException(result.output)
         }
     }
 
