@@ -17,7 +17,7 @@ Status labels:
 3. With both changes, the time from kernel start to boot completed fell from 18.2 to 8.9 seconds. **Reproduced.**
 4. The firmware has a setting, `persist.sys.customanim.boot`, that points the boot animation at any file path. Standard Android 13 does not have it. It worked on all 22 boots that used it. **Reproduced.**
 5. The first AYN logo is a plain image in the `splash` partition. It is separate from the boot animation. Replacing it means writing to a partition. **Experimental.**
-6. Screen captures show the same animation on both screens, cropped on the bottom one. The Thor's own player cannot play a different animation on each, but ThorBoot can draw the bottom one itself. **Experimental** for the same animation and for separate ones, **Unsupported** for independent screens.
+6. Screen captures show the same animation on both screens, cropped on the bottom one. The Thor's own player cannot play a different animation on each, but ThorBoot can draw the bottom one itself. Both are **Experimental**.
 
 ## Device
 
