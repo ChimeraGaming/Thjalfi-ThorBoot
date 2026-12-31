@@ -1,2 +1,10 @@
 # AYN firmware files pulled from the device. Not ours to publish.
 device-backup/
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+*.apk
+*.jks

@@ -1,0 +1,24 @@
+# Thjalfi - ThorBoot
+
+Your boot. Your way.
+
+ThorBoot changes how the AYN Thor starts up. It needs root through Magisk.
+
+This is an early version. It can:
+
+- Skip the Thor animation
+- Fix a display crash that adds about 4 seconds to every start
+- Restore stock startup
+- Record startup times and compare them with stock
+
+It has been tested on one AYN Thor with Android 13, firmware V1.0.0.377. The measurements are in [docs/device-research.md](docs/device-research.md).
+
+## Undoing changes
+
+Use **Restore stock startup** in the app, then restart. Do this before uninstalling.
+
+If the Thor does not start properly, the display fix turns itself off after two unfinished starts. You can also start in Magisk's safe mode, which turns off all modules.
+
+## Building
+
+Install the Android SDK, then run `gradlew assembleDebug`.
