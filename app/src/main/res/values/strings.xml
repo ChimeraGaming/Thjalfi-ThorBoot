@@ -8,8 +8,6 @@
     <string name="skip_animation_note">Shows a black screen instead. The stock animation is not changed.</string>
     <string name="fix_delay">Fix the display delay</string>
     <string name="fix_delay_note">Stops a crash that adds about 4 seconds to most starts. Uses a small Magisk module.</string>
-    <string name="logo">Hide the AYN logo</string>
-    <string name="logo_note">Shows black instead. It does not make the start faster.</string>
     <string name="restore">Restore stock startup</string>
     <string name="restart">Restart now</string>
     <string name="pending">Restart to use your changes.</string>
@@ -120,10 +118,6 @@
     <string name="converting">Converting: %1$d%%, frame %2$d of %3$d</string>
     <string name="converting_time">%1$.0f s so far, about %2$.0f s left</string>
     <string name="cancel">Cancel</string>
-    <string name="logo_unknown">Not available, because the logo on this firmware is not one ThorBoot knows.</string>
-    <string name="logo_title">Hide the AYN logo?</string>
-    <string name="logo_warning">The logo is stored outside Android, so this writes to its own partition. ThorBoot saves the original first and checks the result. Do not turn the Thor off while it is working.</string>
-    <string name="logo_confirm">Hide logo</string>
     <string name="icon_credit">The app icon image was generated with Gemini AI.</string>
     <string name="top_screen">Top screen</string>
     <string name="bottom_screen">Bottom screen</string>

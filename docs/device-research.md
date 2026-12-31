@@ -16,7 +16,7 @@ Status labels:
 2. The stock Thor animation does hold up the boot, by about 5.8 seconds compared with a blank one. **Reproduced.**
 3. With both changes, the time from kernel start to boot completed fell from 18.2 to 8.9 seconds. **Reproduced.**
 4. The firmware has a setting, `persist.sys.customanim.boot`, that points the boot animation at any file path. Standard Android 13 does not have it. It worked on all 22 boots that used it. **Reproduced.**
-5. The first AYN logo is a plain image in the `splash` partition. It is separate from the boot animation. Replacing it means writing to a partition. **Experimental.**
+5. The first AYN logo is a plain image in the `splash` partition. It is separate from the boot animation. ThorBoot does not change it. **Confirmed.**
 6. Screen captures show the same animation on both screens, cropped on the bottom one. The Thor's own player cannot play a different animation on each, but ThorBoot can draw the bottom one itself. Both are **Experimental**.
 
 ## Device
@@ -190,9 +190,7 @@ Full precompiling did not help and was undone.
 - The UEFI settings have `EnableDisplayImageFv = 0x0` and `EnableSecurityHoleForSplashPartition = 0x1`, which point to `splash` as the logo source.
 - No copy of the AYN logo was found in `imagefv`, which holds the battery and temperature pictures.
 
-ThorBoot can replace the picture with a black one of the same size. The write was made on the test device, read back with a matching checksum, and followed by a normal start (8.64 seconds, no crash). The app then put the original back, confirmed by checksum, and hid it again. Whether the logo is gone from both screens still has to be confirmed by eye, so hiding it stays **Experimental**.
-
-This writes to a real partition, so Magisk cannot undo it, and a firmware update may bring the logo back. It does not save time.
+ThorBoot leaves the logo alone. In a test, the picture was replaced with a black one. The start was normal but no faster, so the original was put back and its checksum confirmed. A change here writes to a real partition, which Magisk cannot undo.
 
 The kernel log includes the bootloader's own clock readings:
 
@@ -207,8 +205,6 @@ The bootloader took the same time either way, so no wait is tied to the logo. Th
 The logo stays up while the kernel and Android start. Fixing the display crash shortens that: the first animation frame moved from 10.42 to about 5.7 seconds after the kernel starts.
 
 Turning the animation player off completely (`debug.sf.nobootanimation=1`) gave 8.64, 8.72 and 8.76 seconds, against 8.70 to 8.96 with a blank animation. The gain is too small to separate from normal variation, so ThorBoot does not use it.
-
-ThorBoot only writes when the checksum of the whole partition matches the logo in firmware V1.0.0.377 or its own black version. It saves the original in `/data/adb/thorboot` first, leaves the header alone, and checks the result.
 
 ## Two screens at boot
 

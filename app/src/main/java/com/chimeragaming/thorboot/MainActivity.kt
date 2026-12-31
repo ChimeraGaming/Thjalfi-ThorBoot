@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -213,31 +212,13 @@ private fun Options(
     Option(R.string.fix_delay, R.string.fix_delay_note, config.displayFix, enabled) { on ->
         act({ manager.setDisplayFix(on) })
     }
-    var asking by remember { mutableStateOf(false) }
-    val known = state.logo != Logo.UNKNOWN
-    Option(R.string.logo, if (known) R.string.logo_note else R.string.logo_unknown, state.logo == Logo.HIDDEN, enabled && known) { on ->
-        if (on) asking = true else act({ manager.setLogoHidden(false) })
-    }
-    if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.logo_title)) },
-            text = { Text(stringResource(R.string.logo_warning)) },
-            confirmButton = {
-                Button(onClick = { asking = false; act({ manager.setLogoHidden(true) }) }) { Text(stringResource(R.string.logo_confirm)) }
-            },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
-            containerColor = Colours.surfaceVariant,
-        )
-    }
     HorizontalDivider()
 
     OutlinedButton(
         onClick = {
-            val logo = if (state.logo == Logo.HIDDEN) arrayOf({ manager.setLogoHidden(false) }) else emptyArray()
-            act({ manager.setSkipAnimation(false) }, { manager.setDisplayFix(false) }, { manager.clearBottom() }, *logo)
+            act({ manager.setSkipAnimation(false) }, { manager.setDisplayFix(false) }, { manager.clearBottom() })
         },
-        enabled = !busy && (state.logo == Logo.HIDDEN || config.animation != null || config.bottom != null || config.displayFix || state.guardTripped),
+        enabled = !busy && (config.animation != null || config.bottom != null || config.displayFix || state.guardTripped),
         modifier = Modifier.padding(top = 12.dp),
     ) { Text(stringResource(R.string.restore)) }
     Body(stringResource(R.string.uninstall_note), Modifier.padding(top = 10.dp))

@@ -16,7 +16,7 @@ class BootManager(private val context: Context) {
     private val recordsFile = File(context.filesDir, "boot-times.txt")
 
     fun read(): Snapshot? = synchronized(lock) {
-        val state = DeviceState.parse(RootShell.run(LogoScripts.read + "\n" + BottomScripts.read + "\n" + Scripts.readState).output) ?: return null
+        val state = DeviceState.parse(RootShell.run(BottomScripts.read + "\n" + Scripts.readState).output) ?: return null
         // The setup seen first after a start is the one that start used.
         if (prefs.getString("boot_id", null) != state.bootId) {
             prefs.edit().putString("boot_id", state.bootId).putString("booted_with", state.config.key()).commit()
@@ -74,8 +74,6 @@ class BootManager(private val context: Context) {
     private fun use(file: File, name: String) = RootShell.run(Scripts.useAnimation(file.path, name))
 
     fun setDisplayFix(on: Boolean): ShellResult = RootShell.run(if (on) Scripts.installFix else Scripts.removeFix)
-
-    fun setLogoHidden(on: Boolean): ShellResult = RootShell.run(if (on) LogoScripts.hide else LogoScripts.restore)
 
     fun restart() {
         RootShell.run(Scripts.RESTART)

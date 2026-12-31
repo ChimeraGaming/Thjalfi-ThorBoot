@@ -132,13 +132,6 @@ class BootTest {
     }
 
     @Test
-    fun unknownLogoIsNeverTreatedAsSafe() {
-        assertEquals(Logo.STOCK, DeviceState.parse("logo=stock\nboot_id=a")!!.logo)
-        assertEquals(Logo.HIDDEN, DeviceState.parse("logo=hidden\nboot_id=a")!!.logo)
-        assertEquals(Logo.UNKNOWN, DeviceState.parse("boot_id=a")!!.logo)
-    }
-
-    @Test
     fun bottomAnimationIsPartOfTheSetup() {
         val both = BootConfig("custom-1.zip", true, false, "custom-2.zip")
         assertEquals(both, BootConfig.fromKey(both.key()))
