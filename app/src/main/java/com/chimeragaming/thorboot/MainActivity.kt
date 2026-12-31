@@ -62,7 +62,7 @@ val Colours = darkColorScheme(
     outlineVariant = Color(0xFF2B2F33),
 )
 
-enum class Tab(val title: Int) { FAST_BOOT(R.string.fast_boot), IMAGE(R.string.image_boot) }
+enum class Tab(val title: Int) { FAST_BOOT(R.string.fast_boot), IMAGE(R.string.image_boot), VIDEO(R.string.video_boot) }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,6 +78,7 @@ private fun App(manager: BootManager) {
     var snapshot by remember { mutableStateOf<Snapshot?>(null) }
     var tab by remember { mutableStateOf(Tab.FAST_BOOT) }
     val editor = remember { ImageEditor() }
+    val video = remember { VideoEditor() }
     var busy by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -111,6 +112,17 @@ private fun App(manager: BootManager) {
         if (tab == Tab.IMAGE) {
             ImageScreen(
                 editor = editor,
+                canApply = current?.state?.supported == true && !busy,
+                applied = current?.restartNeeded == true && current.state.config.customAnimation,
+                applyError = error,
+                apply = { file -> perform({ manager.useCustom(file) }) },
+                restart = { perform({ manager.restart(); ShellResult(0, "") }) },
+            )
+            return@Column
+        }
+        if (tab == Tab.VIDEO) {
+            VideoScreen(
+                editor = video,
                 canApply = current?.state?.supported == true && !busy,
                 applied = current?.restartNeeded == true && current.state.config.customAnimation,
                 applyError = error,

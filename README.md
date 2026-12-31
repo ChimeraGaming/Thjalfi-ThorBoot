@@ -7,7 +7,7 @@ ThorBoot changes how the AYN Thor starts up. It needs root through Magisk.
 This is an early version. It can:
 
 - Skip the Thor animation
-- Show your own picture while the Thor starts, with a full-screen preview
+- Show your own picture or video while the Thor starts, with a full-screen preview
 - Fix a display crash that adds about 4 seconds to most starts
 - Restore stock startup
 - Record startup times and compare them with stock

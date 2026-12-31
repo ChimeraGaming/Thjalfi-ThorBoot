@@ -12,10 +12,10 @@ Status labels:
 
 ## Main findings
 
-1. The display service (SurfaceFlinger) crashed on 17 of 18 boots without the fix, and Android waits about 5 seconds before restarting it. Naming the graphics driver earlier stopped the crash on all 18 boots that used it and saved about 4.2 seconds. **Reproduced.**
+1. The display service (SurfaceFlinger) crashed on 19 of 20 boots without the fix, and Android waits about 5 seconds before restarting it. Naming the graphics driver earlier stopped the crash on all 22 boots that used it and saved about 4.2 seconds. **Reproduced.**
 2. The stock Thor animation does hold up the boot, by about 5.8 seconds compared with a blank one. **Reproduced.**
 3. With both changes, the time from kernel start to boot completed fell from 18.2 to 8.9 seconds. **Reproduced.**
-4. The firmware has a setting, `persist.sys.customanim.boot`, that points the boot animation at any file path. Standard Android 13 does not have it. It worked on all 18 boots that used it. **Reproduced.**
+4. The firmware has a setting, `persist.sys.customanim.boot`, that points the boot animation at any file path. Standard Android 13 does not have it. It worked on all 22 boots that used it. **Reproduced.**
 5. The first AYN logo is a plain image in the `splash` partition. It is separate from the boot animation. Replacing it means writing to a partition. **Experimental.**
 6. Screen captures show the same animation on both screens, cropped on the bottom one. There is no way to play a different animation on each. **Experimental** for the same animation, **Unsupported** for independent screens.
 
@@ -156,6 +156,17 @@ Six test animations, each a still image at 30 fps, one start each with the graph
 
 The first part always plays in full, even when it is marked `p`. The player notices that Android is ready only from the second part on. An endless first part holds up the start until Android gives up after about 30 seconds. **Reproduced.**
 
+Animations made in the app, with the graphics fix on:
+
+| Animation | Boots | Boot completed |
+| --- | --- | --- |
+| Still image, 3 s, with fades | 2 | 9.10, 9.22 |
+| Video, 3 s, stop early | 1 | 8.73 |
+| Video, 6 s, stop early | 1 | 8.99 |
+| Video, 3 s, looping | 1 | 8.90 |
+
+A video that can stop early or loop took no longer to start than a blank screen. The 6 second video was cut off after about 2.9 seconds, when Android was ready.
+
 ThorBoot therefore puts a single short part first and the main image second. JPEG frames also work.
 
 ## Initial AYN logo
@@ -190,7 +201,7 @@ Restarts through ADB. Times are seconds from kernel start to boot completed, as 
 | Blank animation with graphics fix | 3 | 8.90 | 8.82 | 8.96 | 9.3 s (51%) |
 | Stock, after removing all test changes | 1 | 18.43 | 18.43 | 18.43 | |
 
-Nine later stock boots, made while testing the app, took 18.18 to 18.48 seconds when the display service crashed (8 boots) and 14.34 when it did not (1 boot).
+Eleven later stock boots, made while testing the app, took 18.18 to 18.48 seconds when the display service crashed (10 boots) and 14.34 when it did not (1 boot).
 
 "Stock" means the stock boot animation with Magisk and `odin2portal-tweaks` still installed.
 

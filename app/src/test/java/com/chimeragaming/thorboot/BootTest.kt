@@ -101,4 +101,32 @@ class BootTest {
         assertNull(Description.parse("not a description"))
         assertNull(Description.parse("1920 1080 30\np x 0 part0"))
     }
+
+    @Test
+    fun videoLengthFollowsTrimAndSpeed() {
+        assertEquals(90, VideoPlan.create(3.0, 1.0, 30, VideoEnding.FINISH).frames)
+        assertEquals(45, VideoPlan.create(3.0, 2.0, 30, VideoEnding.FINISH).frames)
+        assertEquals(2, VideoPlan.create(0.01, 1.0, 30, VideoEnding.FINISH).frames)
+    }
+
+    @Test
+    fun everyVideoLayoutHasFramesForItsParts() {
+        for (ending in VideoEnding.entries) {
+            val plan = VideoPlan.create(1.0, 1.0, 30, ending)
+            val used = (0 until plan.frames).map(plan::folder).toMutableSet()
+            if (ending == VideoEnding.HOLD_LAST) used += "part1"
+            val parts = plan.description(1920, 1080).parts
+            assertEquals(parts.map { it.folder }.toSet(), used)
+            parts.forEachIndexed { i, part -> assertTrue(part.count > 0 || i == 1) }
+        }
+    }
+
+    @Test
+    fun fadesStartAndEndDark() {
+        val plan = VideoPlan.create(3.0, 1.0, 30, VideoEnding.FINISH)
+        assertEquals(0f, plan.brightness(0, fadeIn = true, fadeOut = true))
+        assertEquals(1f, plan.brightness(45, fadeIn = true, fadeOut = true))
+        assertEquals(0f, plan.brightness(89, fadeIn = true, fadeOut = true))
+        assertEquals(1f, plan.brightness(0, fadeIn = false, fadeOut = false))
+    }
 }
