@@ -16,7 +16,7 @@ Status labels:
 2. The stock Thor animation does hold up the boot, by about 5.8 seconds compared with a blank one. **Reproduced.**
 3. With both changes, the time from kernel start to boot completed fell from 18.2 to 8.9 seconds. **Reproduced.**
 4. The firmware has a setting, `persist.sys.customanim.boot`, that points the boot animation at any file path. Standard Android 13 does not have it. It worked on all 22 boots that used it. **Reproduced.**
-5. The first AYN logo is a plain image in the `splash` partition. It is separate from the boot animation. ThorBoot does not change it. **Confirmed.**
+5. The first AYN logo is a plain image in the `splash` partition. It is separate from the boot animation. **Confirmed.** It can be replaced and put back with root, but this saves no time, so ThorBoot leaves it alone. **Reproduced.**
 6. Screen captures show the same animation on both screens, cropped on the bottom one. The Thor's own player cannot play a different animation on each, but ThorBoot can draw the bottom one itself. Both are **Experimental**.
 
 ## Device
@@ -186,11 +186,34 @@ Full precompiling did not help and was undone.
 ## Initial AYN logo
 
 - `splash` is 32 MB and has one shared copy, not one per slot.
-- It holds a `DDPH` header and one 1080 x 1920, 32-bit BMP at offset `0x4000`. The image is the AYN logo, turned sideways to match the panel.
+- It holds a 16 KB header block that starts with `DDPH`, then one BMP at offset `0x4000`. The BMP is 1080 x 1920, 32-bit and uncompressed, with 54 bytes of headers and 8,294,402 bytes of pixels. The image is the AYN logo, turned sideways to match the panel.
+- The SHA-256 of the whole partition on firmware V1.0.0.377 is `ecdcb1ddbd99a8edf550753645f77a3d0b2a3aaf938d453e9aead0d6581082e7`.
 - The UEFI settings have `EnableDisplayImageFv = 0x0` and `EnableSecurityHoleForSplashPartition = 0x1`, which point to `splash` as the logo source.
 - No copy of the AYN logo was found in `imagefv`, which holds the battery and temperature pictures.
 
-ThorBoot leaves the logo alone. In a test, the picture was replaced with a black one. The start was normal but no faster, so the original was put back and its checksum confirmed. A change here writes to a real partition, which Magisk cannot undo.
+### Replacing the logo
+
+ThorBoot had an option to hide the logo during development. It was removed because it saved no time and writes to a real partition. These are the findings from it.
+
+| Finding | Status |
+| --- | --- |
+| Root can write to `splash`, and the change survives restarts | Reproduced |
+| With only the pixels set to zero, and the header block and BMP headers unchanged, the Thor starts normally | Reproduced |
+| Writing the original back restores the partition exactly, by checksum | Reproduced |
+| The start is no faster without the logo | Reproduced |
+| What the screens show with the pixels set to zero | Unknown, nobody has reported watching it |
+| Whether a firmware update puts the logo back | Unknown |
+
+The method, for anyone who continues this:
+
+1. Compare the checksum of the whole partition with a known version, and stop if it differs.
+2. Copy the whole partition somewhere safe and check the copy.
+3. Write only the 4096-byte blocks that hold the BMP, blocks 4 to 2029.
+4. Drop the page cache, read the partition back and compare checksums. Put the original back if they differ.
+
+`splash` has no second copy to fall back on, and Magisk's safe mode does not undo a change to it. Keep the backup off the device as well.
+
+### Time spent before the kernel
 
 The kernel log includes the bootloader's own clock readings:
 
