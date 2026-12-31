@@ -23,6 +23,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -75,8 +77,9 @@ private fun App(manager: BootManager) {
     val scope = rememberCoroutineScope()
     var snapshot by remember { mutableStateOf<Snapshot?>(null) }
     var tab by remember { mutableStateOf(Tab.FAST_BOOT) }
-    val editor = remember { ImageEditor() }
-    val video = remember { VideoEditor() }
+    var screen by remember { mutableStateOf(ThorScreen.TOP) }
+    val images = remember { ThorScreen.entries.associateWith(::ImageEditor) }
+    val videos = remember { ThorScreen.entries.associateWith(::VideoEditor) }
     var busy by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -107,26 +110,23 @@ private fun App(manager: BootManager) {
     ) {
         Header(snapshot, busy, tab) { tab = it }
         val current = snapshot
-        if (tab == Tab.IMAGE) {
-            ImageScreen(
-                editor = editor,
-                canApply = current?.state?.supported == true && !busy,
-                applied = current?.restartNeeded == true && current.state.config.customAnimation,
-                applyError = error,
-                apply = { file -> perform({ manager.useCustom(file) }) },
-                restart = { perform({ manager.restart(); ShellResult(0, "") }) },
-            )
-            return@Column
-        }
-        if (tab == Tab.VIDEO) {
-            VideoScreen(
-                editor = video,
-                canApply = current?.state?.supported == true && !busy,
-                applied = current?.restartNeeded == true && current.state.config.customAnimation,
-                applyError = error,
-                apply = { file -> perform({ manager.useCustom(file) }) },
-                restart = { perform({ manager.restart(); ShellResult(0, "") }) },
-            )
+        if (tab != Tab.FAST_BOOT) {
+            val config = current?.state?.config
+            val canApply = current?.state?.supported == true && !busy
+            val applied = current?.restartNeeded == true && config?.showsOwn == true
+            val apply = { file: File -> perform({ manager.useCustom(file, screen) }) }
+            val restart = { perform({ manager.restart(); ShellResult(0, "") }) }
+            val screens = @Composable {
+                ScreenPicker(screen, { screen = it }, config?.bottom != null && !busy) { perform({ manager.clearBottom() }) }
+            }
+            // Each screen has its own editor state, so switching must not carry any over.
+            key(screen) {
+                if (tab == Tab.IMAGE) {
+                    ImageScreen(images.getValue(screen), canApply, applied, error, apply, restart, screens)
+                } else {
+                    VideoScreen(videos.getValue(screen), canApply, applied, error, apply, restart, screens)
+                }
+            }
             return@Column
         }
         if (current == null) {
@@ -185,13 +185,13 @@ private fun Options(
     fun act(vararg actions: () -> ShellResult) = perform(actions)
 
     if (!state.supported) Notice(stringResource(R.string.wrong_device))
-    if (config.customAnimation) Body(stringResource(R.string.custom_active), Modifier.padding(vertical = 8.dp))
+    if (config.showsOwn) Body(stringResource(R.string.custom_active), Modifier.padding(vertical = 8.dp))
     if (state.guardTripped) Notice(stringResource(R.string.guard_tripped))
     if (config.otherAnimation) Notice(stringResource(R.string.other_module))
     error?.let { Notice(stringResource(R.string.failed, it)) }
 
-    Option(R.string.fast_boot, R.string.fast_boot_note, config.skipAnimation && config.displayFix, enabled, large = true) { on ->
-        act({ manager.setSkipAnimation(on) }, { manager.setDisplayFix(on) })
+    Option(R.string.fast_boot, R.string.fast_boot_note, config.skipAnimation && config.displayFix && config.bottom == null, enabled, large = true) { on ->
+        act({ manager.setSkipAnimation(on) }, { manager.setDisplayFix(on) }, { manager.clearBottom() })
     }
     if (snapshot.restartNeeded) {
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -203,7 +203,7 @@ private fun Options(
     }
     HorizontalDivider()
     Option(R.string.skip_animation, R.string.skip_animation_note, config.skipAnimation, enabled) { on ->
-        act({ manager.setSkipAnimation(on) })
+        act({ manager.setSkipAnimation(on) }, { manager.clearBottom() })
     }
     Option(R.string.fix_delay, R.string.fix_delay_note, config.displayFix, enabled) { on ->
         act({ manager.setDisplayFix(on) })
@@ -230,9 +230,9 @@ private fun Options(
     OutlinedButton(
         onClick = {
             val logo = if (state.logo == Logo.HIDDEN) arrayOf({ manager.setLogoHidden(false) }) else emptyArray()
-            act({ manager.setSkipAnimation(false) }, { manager.setDisplayFix(false) }, *logo)
+            act({ manager.setSkipAnimation(false) }, { manager.setDisplayFix(false) }, { manager.clearBottom() }, *logo)
         },
-        enabled = !busy && (state.logo == Logo.HIDDEN || config.animation != null || config.displayFix || state.guardTripped),
+        enabled = !busy && (state.logo == Logo.HIDDEN || config.animation != null || config.bottom != null || config.displayFix || state.guardTripped),
         modifier = Modifier.padding(top = 12.dp),
     ) { Text(stringResource(R.string.restore)) }
     Body(stringResource(R.string.uninstall_note), Modifier.padding(top = 10.dp))

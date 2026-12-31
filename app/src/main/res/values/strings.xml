@@ -125,4 +125,8 @@
     <string name="logo_warning">The logo is stored outside Android, so this writes to its own partition. ThorBoot saves the original first and checks the result. Do not turn the Thor off while it is working.</string>
     <string name="logo_confirm">Hide logo</string>
     <string name="icon_credit">The app icon image was generated with Gemini AI.</string>
+    <string name="top_screen">Top screen</string>
+    <string name="bottom_screen">Bottom screen</string>
+    <string name="remove_bottom">Remove</string>
+    <string name="bottom_note">The bottom screen stops when the top one does.</string>
 </resources>

@@ -10,6 +10,7 @@ This is an early version. It can:
 
 - Skip the Thor animation
 - Show your own picture or video while the Thor starts, with a full-screen preview
+- Show a different picture or video on each screen (experimental)
 - Fix a display crash that adds about 4 seconds to most starts
 - Hide the AYN logo (experimental)
 - Restore stock startup

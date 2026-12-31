@@ -1,20 +1,23 @@
 package com.chimeragaming.thorboot
 
-/** What the next start will use. The animation is a file name from [Scripts.DIR], or null for stock. */
-data class BootConfig(val animation: String?, val displayFix: Boolean, val otherAnimation: Boolean) {
-    val isStock get() = animation == null && !displayFix && !otherAnimation
+/**
+ * What the next start will use. The animation is a file name from [Scripts.DIR], or null for stock.
+ * The bottom one is a file name from [BottomScripts.DIR], or null when both screens show the same.
+ */
+data class BootConfig(val animation: String?, val displayFix: Boolean, val otherAnimation: Boolean, val bottom: String? = null) {
+    val isStock get() = animation == null && !displayFix && !otherAnimation && bottom == null
     val skipAnimation get() = animation == Scripts.BLANK
-    val customAnimation get() = animation != null && !skipAnimation
+    val showsOwn get() = bottom != null || (animation != null && !skipAnimation)
 
-    fun key() = "${animation ?: "stock"}:${if (displayFix) 1 else 0}:${if (otherAnimation) 1 else 0}"
+    fun key() = "${animation ?: "stock"}:${if (displayFix) 1 else 0}:${if (otherAnimation) 1 else 0}${bottom?.let { ":$it" }.orEmpty()}"
 
     companion object {
         val STOCK = BootConfig(null, displayFix = false, otherAnimation = false)
 
         fun fromKey(key: String): BootConfig? {
             val parts = key.split(':')
-            if (parts.size != 3) return null
-            return BootConfig(parts[0].takeIf { it != "stock" }, parts[1] == "1", parts[2] == "1")
+            if (parts.size !in 3..4) return null
+            return BootConfig(parts[0].takeIf { it != "stock" }, parts[1] == "1", parts[2] == "1", parts.getOrNull(3))
         }
     }
 }
@@ -51,6 +54,7 @@ data class DeviceState(
                     animation = if (ours) path.substringAfterLast('/') else null,
                     displayFix = values["fix"] == "1",
                     otherAnimation = values["other"] == "1" || (path.isNotEmpty() && !ours),
+                    bottom = values["bottom"],
                 ),
                 guardTripped = values["guard"] == "1",
                 bootMillis = values["boot_ms"]?.toLongOrNull(),

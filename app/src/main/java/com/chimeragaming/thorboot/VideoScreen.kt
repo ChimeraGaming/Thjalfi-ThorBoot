@@ -67,7 +67,7 @@ import kotlinx.coroutines.withContext
 
 /** Kept outside the screen so a conversion carries on when switching tabs. */
 @Stable
-class VideoEditor {
+class VideoEditor(val screen: ThorScreen) {
     var info by mutableStateOf<VideoInfo?>(null)
     var thumbnails by mutableStateOf<List<Bitmap>>(emptyList())
     var bytesPerFrame by mutableStateOf(250_000L)
@@ -79,7 +79,7 @@ class VideoEditor {
     var speed by mutableStateOf(1.0)
     var fps by mutableStateOf<Int?>(30)
     var customFps by mutableStateOf(false)
-    var ending by mutableStateOf(VideoEnding.INTERRUPT)
+    var ending by mutableStateOf(if (screen == ThorScreen.BOTTOM) VideoEnding.LOOP else VideoEnding.INTERRUPT)
     var fadeIn by mutableStateOf(false)
     var fadeOut by mutableStateOf(false)
 
@@ -94,7 +94,7 @@ class VideoEditor {
     fun job(): VideoJob? {
         val info = info ?: return null
         val rate = (fps ?: info.fps.roundToInt()).coerceIn(1, VideoPlan.MAX_FPS)
-        return VideoJob(info, edit, VideoPlan.create(end - start, speed, rate, ending), start, end, speed, fadeIn, fadeOut)
+        return VideoJob(screen, info, edit, VideoPlan.create(end - start, speed, rate, ending), start, end, speed, fadeIn, fadeOut)
     }
 
     fun open(context: Context, uri: Uri) {
@@ -111,7 +111,7 @@ class VideoEditor {
                 end = found.seconds
                 position = 0.0
                 loading = false
-                bytesPerFrame = withContext(Dispatchers.IO) { VideoSource.frameSize(context, found) }
+                bytesPerFrame = withContext(Dispatchers.IO) { VideoSource.frameSize(context, found, screen) }
                 thumbnails = withContext(Dispatchers.IO) { VideoSource.thumbnails(context, found, 8, 90) }
             } catch (e: Exception) {
                 problem = e
@@ -127,7 +127,7 @@ class VideoEditor {
         problem = null
         done = 0
         startedAt = SystemClock.elapsedRealtime()
-        val file = File(context.cacheDir, "video.zip")
+        val file = File(context.cacheDir, "video-${screen.name}.zip")
         val work = VideoConverter(context.applicationContext, job) { done = it }
         converter = work
         finished = null
@@ -170,6 +170,7 @@ fun VideoScreen(
     applyError: String?,
     apply: (File) -> Unit,
     restart: () -> Unit,
+    screens: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -193,7 +194,8 @@ fun VideoScreen(
 
     val job = editor.job()
     if (job == null) {
-        Column(Modifier.padding(vertical = 16.dp)) {
+        Column(Modifier.padding(vertical = 10.dp)) {
+            screens()
             Body(stringResource(R.string.video_intro), Modifier.padding(bottom = 12.dp))
             Button(onClick = ::pick, enabled = !editor.loading) { Text(stringResource(R.string.choose_video)) }
             editor.problem?.let { Notice(describe(it)) }
@@ -209,7 +211,8 @@ fun VideoScreen(
     }
     val bytes = job.plan.frames * editor.bytesPerFrame
     val free = remember(job.plan.frames) { context.cacheDir.usableSpace }
-    val tooLongToLoop = job.plan.ending == VideoEnding.LOOP && job.plan.frames > LOOP_FRAMES
+    // The bottom screen has its own player, which reads frames as it goes.
+    val tooLongToLoop = job.screen == ThorScreen.TOP && job.plan.ending == VideoEnding.LOOP && job.plan.frames > LOOP_FRAMES
     // One copy is made in the app and a second when it is applied.
     val noSpace = free < bytes * 2 + 500_000_000
     val ready = !converting && !editor.loading && !tooLongToLoop && !noSpace
@@ -236,6 +239,7 @@ fun VideoScreen(
             if (!converting) Settings(editor)
         },
     ) {
+        screens()
         Player(editor, job.info)
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { editor.playing = !editor.playing }, enabled = !converting) {
@@ -255,12 +259,12 @@ private fun Details(job: VideoJob, bytes: Long, free: Long, noSpace: Boolean, to
     val plan = job.plan
     Label(R.string.result)
     Body(stringResource(R.string.source_line, info.width, info.height, info.seconds, info.fps, info.format))
-    Body(stringResource(R.string.result_line, ImageBoot.WIDTH, ImageBoot.HEIGHT, plan.seconds, plan.fps, plan.frames))
+    Body(stringResource(R.string.result_line, job.screen.width, job.screen.height, plan.seconds, plan.fps, plan.frames))
     Body(stringResource(R.string.size_line, bytes / 1e6, free / 1e9))
     if (noSpace) Notice(stringResource(R.string.warn_space))
     if (tooLongToLoop) Notice(stringResource(R.string.warn_loop, LOOP_FRAMES))
     val delay = plan.seconds - READY_SECONDS
-    if (plan.ending in listOf(VideoEnding.FINISH, VideoEnding.HOLD_LAST) && delay >= 1) Notice(stringResource(R.string.warn_delay, delay))
+    if (job.screen == ThorScreen.TOP && plan.ending in listOf(VideoEnding.FINISH, VideoEnding.HOLD_LAST) && delay >= 1) Notice(stringResource(R.string.warn_delay, delay))
     if (bytes > STOCK_BYTES) Notice(stringResource(R.string.warn_large))
     if (plan.fps > 30) Notice(stringResource(R.string.warn_fps))
 }
@@ -308,12 +312,12 @@ private fun Player(editor: VideoEditor, info: VideoInfo) {
     Box(
         Modifier
             .padding(top = 14.dp)
-            .fillMaxWidth(0.76f)
-            .aspectRatio(ImageBoot.WIDTH.toFloat() / ImageBoot.HEIGHT)
+            .fillMaxWidth(editorWidth(editor.screen, 0.76f))
+            .aspectRatio(editor.screen.ratio)
             .border(1.dp, Colours.outline)
             .clipToBounds()
             .background(Color(editor.edit.background))
-            .movable(info, { editor.edit }) { editor.edit = it },
+            .movable(info, editor.screen, { editor.edit }) { editor.edit = it },
     ) {
         if (info.gif) GifPlayer(editor, info) else FilePlayer(editor, info)
     }
@@ -331,11 +335,11 @@ private fun GifPlayer(editor: VideoEditor, info: VideoInfo) {
     }
     val picture = VideoSource.draw(movie, editor.position, info.width, info.height)
     Canvas(Modifier.fillMaxSize()) {
-        val scale = size.width / ImageBoot.WIDTH
+        val scale = size.width / editor.screen.width
         drawIntoCanvas {
             it.nativeCanvas.save()
             it.nativeCanvas.scale(scale, scale)
-            editor.edit.draw(it.nativeCanvas, picture, ImageBoot.WIDTH, ImageBoot.HEIGHT)
+            editor.edit.draw(it.nativeCanvas, picture, editor.screen.width, editor.screen.height)
             it.nativeCanvas.restore()
         }
     }
@@ -416,8 +420,8 @@ private fun FilePlayer(editor: VideoEditor, info: VideoInfo) {
                 if (view.width > 0) {
                     val matrix = Matrix()
                     matrix.setScale(info.width.toFloat() / view.width, info.height.toFloat() / view.height)
-                    matrix.postConcat(edit.matrix(info.width, info.height, ImageBoot.WIDTH, ImageBoot.HEIGHT))
-                    matrix.postScale(view.width.toFloat() / ImageBoot.WIDTH, view.height.toFloat() / ImageBoot.HEIGHT)
+                    matrix.postConcat(edit.matrix(info.width, info.height, editor.screen.width, editor.screen.height))
+                    matrix.postScale(view.width.toFloat() / editor.screen.width, view.height.toFloat() / editor.screen.height)
                     view.setTransform(matrix)
                     view.invalidate()
                 }
@@ -449,13 +453,14 @@ private fun Settings(editor: VideoEditor) {
 
     PlacementSettings(editor.edit) { editor.edit = it }
 
+    if (editor.screen == ThorScreen.BOTTOM) Body(stringResource(R.string.bottom_note), Modifier.padding(top = 14.dp))
     Label(R.string.when_ready)
     listOf(
         Triple(VideoEnding.INTERRUPT, R.string.ending_interrupt, R.string.video_interrupt_note),
         Triple(VideoEnding.LOOP, R.string.video_loop, R.string.video_loop_note),
         Triple(VideoEnding.HOLD_LAST, R.string.video_hold, R.string.video_hold_note),
         Triple(VideoEnding.FINISH, R.string.video_finish, R.string.video_finish_note),
-    ).forEach { (ending, title, note) -> Choice(editor.ending == ending, { editor.ending = ending }, title, note) }
+    ).filter { editor.screen == ThorScreen.TOP || it.first in BOTTOM_ENDINGS }.forEach { (ending, title, note) -> Choice(editor.ending == ending, { editor.ending = ending }, title, note) }
 
     Label(R.string.frame_rate)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -480,6 +485,9 @@ private fun Settings(editor: VideoEditor) {
 }
 
 private const val SHORTEST = 0.2
+
+// It ends with the top screen, so only the ways to fill the time until then make sense.
+private val BOTTOM_ENDINGS = listOf(VideoEnding.LOOP, VideoEnding.HOLD_LAST)
 
 @Composable
 private fun Chip(text: String, chosen: Boolean, onClick: () -> Unit) {

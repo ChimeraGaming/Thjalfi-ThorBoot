@@ -17,7 +17,7 @@ Status labels:
 3. With both changes, the time from kernel start to boot completed fell from 18.2 to 8.9 seconds. **Reproduced.**
 4. The firmware has a setting, `persist.sys.customanim.boot`, that points the boot animation at any file path. Standard Android 13 does not have it. It worked on all 22 boots that used it. **Reproduced.**
 5. The first AYN logo is a plain image in the `splash` partition. It is separate from the boot animation. Replacing it means writing to a partition. **Experimental.**
-6. Screen captures show the same animation on both screens, cropped on the bottom one. There is no way to play a different animation on each. **Experimental** for the same animation, **Unsupported** for independent screens.
+6. Screen captures show the same animation on both screens, cropped on the bottom one. The Thor's own player cannot play a different animation on each, but ThorBoot can draw the bottom one itself. **Experimental** for the same animation and for separate ones, **Unsupported** for independent screens.
 
 ## Device
 
@@ -217,9 +217,25 @@ ThorBoot only writes when the checksum of the whole partition matches the logo i
 | Both, same animation | Experimental | Screen captures of both displays show it with the display list setting empty |
 | Top only | Unknown | No setting for it has been found |
 | Bottom only | Unsupported by the player | The top screen is always included |
-| Independent animations, sizes or timing | Unsupported by the player | It loads one archive and draws one surface |
+| Different animation on each | Experimental | ThorBoot adds its own player for the bottom screen, see below |
 
 In captures taken at 1240 x 1080, the bottom screen shows the left part of a 1920 x 1080 animation without scaling, so the right side is cut off. Setting `persist.service.bootanim.displays` made no visible difference in one test. These are screen captures. The panel itself has not been watched during a start, so what the eye sees on the bottom screen is not confirmed.
+
+### A separate animation on the bottom screen
+
+Each screen shows one layer stack. Early in the start both screens show stack 0, which is where the Thor's player draws. ThorBoot starts a second player that moves the bottom screen to stack 4, the one Android gives it later, and draws there. Magisk starts it about 5.1 seconds after the kernel, and its first frame appears at about 5.9, together with the top one.
+
+- Around 7 seconds, Android points the bottom screen back at stack 0. The player repeats its own setting on every frame until the top animation ends.
+- The bottom screen is mounted sideways, so the player has to set its rotation as well.
+- Asking Android's display service for its settings at the end of the start blocked it for about 2 seconds in one start. The player now waits 10 seconds after the start before checking them.
+- The player removes its picture when the top animation ends, and stops itself if anything goes wrong.
+
+| Bottom screen | Starts | Boot completed | Home screen drawn |
+| --- | --- | --- | --- |
+| Picture | 2 | 8.80, 8.86 | 9.81, 9.85 |
+| Video, 30 fps, looping | 1 | 9.03 | 9.99 |
+
+The video played 88 frames in 3.1 seconds. Both starts with a picture were made without captures running. Captures from other starts show a different picture on each screen throughout. The panels themselves have not been watched.
 
 ## Startup times
 

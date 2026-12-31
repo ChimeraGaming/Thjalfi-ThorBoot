@@ -15,7 +15,7 @@ class BootManager(private val context: Context) {
     private val recordsFile = File(context.filesDir, "boot-times.txt")
 
     fun read(): Snapshot? = synchronized(lock) {
-        val state = DeviceState.parse(RootShell.run(LogoScripts.read + "\n" + Scripts.readState).output) ?: return null
+        val state = DeviceState.parse(RootShell.run(LogoScripts.read + "\n" + BottomScripts.read + "\n" + Scripts.readState).output) ?: return null
         // The setup seen first after a start is the one that start used.
         if (prefs.getString("boot_id", null) != state.bootId) {
             prefs.edit().putString("boot_id", state.bootId).putString("booted_with", state.config.key()).commit()
@@ -34,7 +34,15 @@ class BootManager(private val context: Context) {
         if (on) use(writeBlankAnimation(), Scripts.BLANK) else RootShell.run(Scripts.stockAnimation)
 
     // A new name each time keeps startup times for different animations apart.
-    fun useCustom(file: File): ShellResult = use(file, "custom-${System.currentTimeMillis() / 1000}.zip")
+    fun useCustom(file: File, screen: ThorScreen): ShellResult {
+        val name = "custom-${System.currentTimeMillis() / 1000}.zip"
+        return when (screen) {
+            ThorScreen.TOP -> use(file, name)
+            ThorScreen.BOTTOM -> RootShell.run(BottomScripts.use(file.path, name, context.packageCodePath))
+        }
+    }
+
+    fun clearBottom(): ShellResult = RootShell.run(BottomScripts.remove)
 
     private fun use(file: File, name: String) = RootShell.run(Scripts.useAnimation(file.path, name))
 

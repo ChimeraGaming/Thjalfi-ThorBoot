@@ -52,8 +52,6 @@ data class ImageEdit(
 }
 
 object ImageBoot {
-    const val WIDTH = 1920
-    const val HEIGHT = 1080
     private const val MAX_SIDE = 4096
 
     fun load(resolver: ContentResolver, uri: Uri): Bitmap =
@@ -67,10 +65,12 @@ object ImageBoot {
         }
 
     fun write(image: Bitmap, edit: ImageEdit, plan: ImagePlan, file: File) {
-        val full = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
-        edit.draw(Canvas(full), image, WIDTH, HEIGHT)
+        val width = plan.description.width
+        val height = plan.description.height
+        val full = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        edit.draw(Canvas(full), image, width, height)
         val still = encode(full)
-        val faded = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        val faded = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(faded)
         fun fade(level: Float): ByteArray {
             canvas.drawBitmap(full, 0f, 0f, null)

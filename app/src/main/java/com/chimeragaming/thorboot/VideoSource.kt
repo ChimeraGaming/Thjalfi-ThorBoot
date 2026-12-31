@@ -100,14 +100,14 @@ object VideoSource {
     }
 
     /** Bytes one finished frame takes, judged from the middle of the video. */
-    fun frameSize(context: Context, info: VideoInfo): Long {
+    fun frameSize(context: Context, info: VideoInfo, screen: ThorScreen): Long {
         val middle = info.seconds / 2
         val picture = if (info.gif) {
             draw(gif(context, info.uri), middle, info.width, info.height)
         } else {
             retriever(context, info.uri) { it.getFrameAtTime((middle * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST) }
         } ?: throw VideoProblem(R.string.video_unreadable)
-        val frame = Bitmap.createBitmap(ImageBoot.WIDTH, ImageBoot.HEIGHT, Bitmap.Config.ARGB_8888)
+        val frame = Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888)
         ImageEdit().draw(Canvas(frame), picture, frame.width, frame.height)
         val out = ByteArrayOutputStream()
         frame.compress(Bitmap.CompressFormat.JPEG, VideoConverter.QUALITY, out)

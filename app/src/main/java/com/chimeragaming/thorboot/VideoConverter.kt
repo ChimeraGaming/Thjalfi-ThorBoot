@@ -15,6 +15,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
 data class VideoJob(
+    val screen: ThorScreen,
     val info: VideoInfo,
     val edit: ImageEdit,
     val plan: VideoPlan,
@@ -29,8 +30,8 @@ data class VideoJob(
 
 /** Turns a video into a boot animation, a few frames at a time so length does not affect memory use. */
 class VideoConverter(private val context: Context, private val job: VideoJob, private val progress: (Int) -> Unit) {
-    private val width = ImageBoot.WIDTH
-    private val height = ImageBoot.HEIGHT
+    private val width = job.screen.width
+    private val height = job.screen.height
     private val workers = Executors.newFixedThreadPool(WORKERS)
     private val bitmaps = ArrayBlockingQueue<Bitmap>(QUEUE)
     private val waiting = ArrayDeque<Pair<Int, Future<ByteArray>>>()

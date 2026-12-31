@@ -136,4 +136,30 @@ class BootTest {
         assertEquals(Logo.HIDDEN, DeviceState.parse("logo=hidden\nboot_id=a")!!.logo)
         assertEquals(Logo.UNKNOWN, DeviceState.parse("boot_id=a")!!.logo)
     }
+
+    @Test
+    fun bottomAnimationIsPartOfTheSetup() {
+        val both = BootConfig("custom-1.zip", true, false, "custom-2.zip")
+        assertEquals(both, BootConfig.fromKey(both.key()))
+        assertEquals(fast, BootConfig.fromKey("blank.zip:1:0"))
+        assertEquals("custom-2.zip", DeviceState.parse("bottom=custom-2.zip\nboot_id=a")!!.config.bottom)
+    }
+
+    @Test
+    fun readsWhatAndroidExpectsOfTheBottomScreen() {
+        val dump = """
+            mUniqueId=local:1
+            mCurrentLayerStack=0
+            mCurrentOrientation=1
+            mCurrentLayerStackRect=Rect(0, 0 - 1920, 1080)
+            mCurrentDisplayRect=Rect(0, 0 - 1920, 1080)
+            mUniqueId=local:2
+            mCurrentLayerStack=4
+            mCurrentOrientation=1
+            mCurrentLayerStackRect=Rect(0, 0 - 1240, 1080)
+            mCurrentDisplayRect=Rect(0, -1 - 1240, 1079)
+        """.trimIndent()
+        assertEquals(ScreenState(4, 1, listOf(0, 0, 1240, 1080), listOf(0, -1, 1240, 1079)), ScreenState.parse(dump, 2))
+        assertNull(ScreenState.parse(dump, 3))
+    }
 }

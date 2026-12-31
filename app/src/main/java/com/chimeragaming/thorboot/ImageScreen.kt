@@ -58,10 +58,10 @@ import kotlinx.coroutines.withContext
 
 /** Kept outside the screen so switching tabs does not lose the edit. */
 @Stable
-class ImageEditor {
+class ImageEditor(val screen: ThorScreen) {
     var image by mutableStateOf<Bitmap?>(null)
     var edit by mutableStateOf(ImageEdit())
-    var ending by mutableStateOf(Ending.INTERRUPT)
+    var ending by mutableStateOf(if (screen == ThorScreen.BOTTOM) Ending.HOLD else Ending.INTERRUPT)
     var seconds by mutableStateOf(3.0)
     var fadeIn by mutableStateOf(false)
     var fadeOut by mutableStateOf(false)
@@ -77,6 +77,7 @@ fun ImageScreen(
     applyError: String?,
     apply: (File) -> Unit,
     restart: () -> Unit,
+    screens: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -104,11 +105,11 @@ fun ImageScreen(
     fun build(then: suspend (File) -> Unit) {
         val image = editor.image ?: return
         val edit = editor.edit
-        val plan = ImagePlan.create(editor.seconds, editor.ending, editor.fadeIn, editor.fadeOut, ImageBoot.WIDTH, ImageBoot.HEIGHT)
+        val plan = ImagePlan.create(editor.seconds, editor.ending, editor.fadeIn, editor.fadeOut, editor.screen.width, editor.screen.height)
         working = true
         message = null
         scope.launch {
-            val file = File(context.cacheDir, "image.zip")
+            val file = File(context.cacheDir, "image-${editor.screen.name}.zip")
             val problem = withContext(Dispatchers.IO) {
                 runCatching {
                     ImageBoot.write(image, edit, plan, file)
@@ -136,7 +137,8 @@ fun ImageScreen(
 
     val image = editor.image
     if (image == null) {
-        Column(Modifier.padding(vertical = 16.dp)) {
+        Column(Modifier.padding(vertical = 10.dp)) {
+            screens()
             Body(stringResource(R.string.image_intro), Modifier.padding(bottom = 12.dp))
             Button(onClick = { picker.launch(arrayOf("image/*")) }, enabled = !working) { Text(stringResource(R.string.choose_image)) }
             message?.let { Notice(it) }
@@ -160,6 +162,7 @@ fun ImageScreen(
         },
         second = { Settings(editor) },
     ) {
+        screens()
         Editor(editor, image)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Body(stringResource(R.string.drag_hint), Modifier.weight(1f))
@@ -173,33 +176,33 @@ private fun Editor(editor: ImageEditor, image: Bitmap) {
     Canvas(
         Modifier
             .padding(top = 14.dp)
-            .fillMaxWidth(if (wideScreen()) 1f else 0.76f)
-            .aspectRatio(ImageBoot.WIDTH.toFloat() / ImageBoot.HEIGHT)
+            .fillMaxWidth(editorWidth(editor.screen, 1f))
+            .aspectRatio(editor.screen.ratio)
             .border(1.dp, Colours.outline)
             .clipToBounds()
-            .movable(image, { editor.edit }) { editor.edit = it },
+            .movable(image, editor.screen, { editor.edit }) { editor.edit = it },
     ) {
-        val scale = size.width / ImageBoot.WIDTH
+        val scale = size.width / editor.screen.width
         drawIntoCanvas {
             val canvas = it.nativeCanvas
             canvas.save()
             canvas.scale(scale, scale)
-            editor.edit.draw(canvas, image, ImageBoot.WIDTH, ImageBoot.HEIGHT)
+            editor.edit.draw(canvas, image, editor.screen.width, editor.screen.height)
             canvas.restore()
         }
     }
 }
 
 /** Drag and pinch, in output pixels. */
-fun Modifier.movable(key: Any, current: () -> ImageEdit, onChange: (ImageEdit) -> Unit) = pointerInput(key) {
+fun Modifier.movable(key: Any, screen: ThorScreen, current: () -> ImageEdit, onChange: (ImageEdit) -> Unit) = pointerInput(key, screen) {
     detectTransformGestures { centre, pan, zoom, _ ->
-        val toOutput = ImageBoot.WIDTH.toFloat() / size.width
+        val toOutput = screen.width.toFloat() / size.width
         val edit = current()
         val next = (edit.zoom * zoom).coerceIn(0.1f, 20f)
         val change = next / edit.zoom
         // Keep the point under the fingers still while zooming.
-        val x = centre.x * toOutput - ImageBoot.WIDTH / 2f
-        val y = centre.y * toOutput - ImageBoot.HEIGHT / 2f
+        val x = centre.x * toOutput - screen.width / 2f
+        val y = centre.y * toOutput - screen.height / 2f
         onChange(
             edit.copy(
                 zoom = next,
@@ -256,6 +259,11 @@ fun PlacementSettings(edit: ImageEdit, onChange: (ImageEdit) -> Unit) {
 @Composable
 private fun Settings(editor: ImageEditor) {
     PlacementSettings(editor.edit) { editor.edit = it }
+    if (editor.screen == ThorScreen.BOTTOM) {
+        Body(stringResource(R.string.bottom_note), Modifier.padding(top = 14.dp))
+        Toggle(R.string.fade_in, editor.fadeIn) { editor.fadeIn = it }
+        return
+    }
     Label(R.string.when_ready)
     Choice(editor.ending == Ending.INTERRUPT, { editor.ending = Ending.INTERRUPT }, R.string.ending_interrupt, R.string.ending_interrupt_note)
     Choice(editor.ending == Ending.HOLD, { editor.ending = Ending.HOLD }, R.string.ending_hold, R.string.ending_hold_note)
