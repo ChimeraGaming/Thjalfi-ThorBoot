@@ -16,8 +16,11 @@ on one AYN Thor with Android 13, firmware V1.0.0.377.
 - Record startup times and compare them with stock.
 - Restore the stock startup.
 
-Checked on the Thor: both screens with pictures and with videos, GIF, MP4, WebM
-and MKV files, saved screens, and restoring stock.
+Checked on the Thor:
 
-Not tested yet: MOV and AVI files, portrait and HDR video, 60 fps at startup,
-sending a saved screen to another device, and other firmware versions.
+- Both screens with pictures and with videos, saved screens, and restoring stock.
+- Pictures: JPG, PNG, WebP, BMP, AVIF and the first frame of a GIF.
+- Videos: MP4, MOV, MKV, WebM and GIF, using H.264, H.265, VP8, VP9 and AV1.
+
+Not tested yet: HEIC pictures, AVI files, portrait and HDR video, 60 fps at
+startup, sending a saved screen to another device, and other firmware versions.

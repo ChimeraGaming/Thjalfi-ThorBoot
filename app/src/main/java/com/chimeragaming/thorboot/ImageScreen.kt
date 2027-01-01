@@ -139,7 +139,8 @@ fun ImageScreen(
     if (image == null) {
         Column(Modifier.padding(vertical = 10.dp)) {
             screens()
-            Body(stringResource(R.string.image_intro), Modifier.padding(bottom = 12.dp))
+            Body(stringResource(R.string.image_intro))
+            Body(stringResource(R.string.image_formats), Modifier.padding(top = 4.dp, bottom = 12.dp))
             Button(onClick = { picker.launch(arrayOf("image/*")) }, enabled = !working) { Text(stringResource(R.string.choose_image)) }
             message?.let { Notice(it) }
         }

@@ -194,7 +194,8 @@ fun VideoScreen(
     if (job == null) {
         Column(Modifier.padding(vertical = 10.dp)) {
             screens()
-            Body(stringResource(R.string.video_intro), Modifier.padding(bottom = 12.dp))
+            Body(stringResource(R.string.video_intro))
+            Body(stringResource(R.string.video_formats), Modifier.padding(top = 4.dp, bottom = 12.dp))
             Button(onClick = ::pick, enabled = !editor.loading) { Text(stringResource(R.string.choose_video)) }
             editor.problem?.let { Notice(describe(it)) }
         }

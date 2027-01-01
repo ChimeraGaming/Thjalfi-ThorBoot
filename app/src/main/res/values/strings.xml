@@ -41,6 +41,7 @@
     <string name="choose_image">Choose image</string>
     <string name="change_image">Change image</string>
     <string name="image_intro">Pick a picture to show while the Thor starts.</string>
+    <string name="image_formats">Accepted: JPG, PNG, WebP, BMP and AVIF. A GIF shows its first frame here. Use the Video tab to play it.</string>
     <string name="image_failed">That image could not be opened.</string>
     <string name="drag_hint">Drag to move. Pinch to zoom.</string>
     <string name="size">Size</string>
@@ -87,6 +88,7 @@
     <string name="choose_video">Choose video</string>
     <string name="change_video">Change video</string>
     <string name="video_intro">Pick a video or GIF to play while the Thor starts. It plays without sound.</string>
+    <string name="video_formats">Accepted: MP4, MOV, MKV, WebM and GIF. H.264 MP4 is the safest choice.</string>
     <string name="video_unreadable">This file could not be read. It may be damaged, or in a format Android cannot open. MP4, MKV and WebM usually work.</string>
     <string name="video_no_picture">This file has no video in it.</string>
     <string name="video_codec">The Thor has no decoder for this kind of video (%1$s). Convert it to H.264 MP4 and try again.</string>

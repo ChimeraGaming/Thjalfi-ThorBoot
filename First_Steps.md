@@ -30,6 +30,9 @@ it finds one.
 4. Tap **Preview** to check it, then **Use at startup**.
 5. Restart the Thor.
 
+Pictures can be JPG, PNG, WebP, BMP or AVIF. Videos can be MP4, MOV, MKV, WebM or
+GIF. H.264 MP4 is the safest choice.
+
 Fast Boot shows a black screen, so turning it on replaces your own picture or
 video. Save your screens in **Saved** first if you want to come back to them.
 
