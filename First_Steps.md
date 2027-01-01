@@ -36,6 +36,12 @@ GIF. H.264 MP4 is the safest choice.
 Fast Boot shows a black screen, so turning it on replaces your own picture or
 video. Save your screens in **Saved** first if you want to come back to them.
 
+To see both screens working, open **Saved** and use **Startup time test**. It
+counts to 8.8 seconds on the top screen and 18.3 on the bottom: the average
+startup with Fast Boot and with stock on the Thor it was made on. Tapping
+its picture shows the whole count. A real start shows only about the first 3
+seconds, because Android is ready by then.
+
 ## [03] If something does not work
 
 Open ThorBoot, tap **Restore stock startup** and restart.

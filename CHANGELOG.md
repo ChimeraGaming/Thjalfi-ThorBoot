@@ -12,7 +12,8 @@ on one AYN Thor with Android 13, firmware V1.0.0.377.
 - Fix the display crash that adds about 4 seconds to most starts.
 - Show your own picture, video or GIF, with a full-screen preview.
 - Show something different on each screen.
-- Save screens, and share, import and export them. One pair is included.
+- Save screens, and share, import and export them. Two are included: a pair of
+  pictures, and a startup time test that counts on both screens.
 - Record startup times and compare them with stock.
 - Restore the stock startup.
 

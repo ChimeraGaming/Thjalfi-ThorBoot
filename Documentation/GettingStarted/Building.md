@@ -40,7 +40,7 @@ They do not need a device. Changes to startup also need a real restart.
 ## [04] Include your own screens
 
 Put `.thorboot` files in `app/src/main/assets/stock` before building. The app
-adds them to **Saved** the first time that tab is opened. Check that you may
+adds each one to **Saved** once, when that tab is opened. Check that you may
 redistribute a picture before sharing a build that includes it.
 
 ## [05] Sign a release

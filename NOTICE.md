@@ -22,11 +22,11 @@ licensed under GPL-3.0-only. The items below keep their own terms.
 
 The logo image was generated with Gemini AI.
 
-The saved screen that comes with the app, `Thor at home.thorboot`, holds two
+`Thor at home.thorboot`, a saved screen that comes with the app, holds two
 stills from a Marvel Studios film. They belong to their owners. They are not
 covered by the GPL, and ThorBoot is not affiliated with or endorsed by Marvel or
 Disney. Anyone who shares ThorBoot is responsible for these pictures, and can
-delete `app/src/main/assets/stock` to build without them.
+delete that file from `app/src/main/assets/stock` to build without them.
 
 ## [03] Device files
 

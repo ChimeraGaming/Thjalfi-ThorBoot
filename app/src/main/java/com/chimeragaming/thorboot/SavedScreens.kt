@@ -79,12 +79,14 @@ class SavedScreens(private val context: Context) {
     fun import(uri: Uri, fallbackName: String) =
         import(context.contentResolver.openInputStream(uri) ?: throw IOException("the file cannot be opened"), fallbackName)
 
-    /** Adds the screens that come with the app, once, so deleting them lasts. */
+    /** Adds each screen that comes with the app once, so deleting it lasts. */
     fun addStock() {
         val done = File(context.filesDir, "stock-added")
-        if (done.exists()) return
-        for (name in context.assets.list(STOCK).orEmpty()) import(context.assets.open("$STOCK/$name"), name.substringBeforeLast('.'))
-        done.createNewFile()
+        val added = if (done.exists()) done.readLines() else emptyList()
+        for (name in context.assets.list(STOCK).orEmpty().filter { it !in added }) {
+            import(context.assets.open("$STOCK/$name"), name.substringBeforeLast('.'))
+            done.appendText("$name\n")
+        }
     }
 
     private fun import(input: InputStream, fallbackName: String): SavedScreen {
