@@ -22,7 +22,7 @@ it finds one.
 ## [02] Install and set up
 
 1. Download the APK from
-   [GitHub Releases](https://github.com/ChimeraGaming/Thjalfi---ThorBoot/releases) and
+   [GitHub Releases](https://github.com/ChimeraGaming/Thjalfi-ThorBoot/releases) and
    install it.
 2. Open ThorBoot and allow root when Magisk asks.
 3. For the fastest start, turn on **Fast Boot**. For your own picture or video,
@@ -56,7 +56,7 @@ unfinished starts. You can also start in Magisk's safe mode, which turns off all
 modules.
 
 If the problem remains,
-[open an issue](https://github.com/ChimeraGaming/Thjalfi---ThorBoot/issues) with the app
+[open an issue](https://github.com/ChimeraGaming/Thjalfi-ThorBoot/issues) with the app
 version, firmware version, Magisk version, your other modules and the steps to
 reproduce it. Leave serial numbers and personal files out of public reports.
 

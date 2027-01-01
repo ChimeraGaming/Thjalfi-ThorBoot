@@ -1,7 +1,7 @@
 # Contributing
 
 ThorBoot development, bug reports and feature requests are handled through
-[GitHub Issues](https://github.com/ChimeraGaming/Thjalfi---ThorBoot/issues) and pull
+[GitHub Issues](https://github.com/ChimeraGaming/Thjalfi-ThorBoot/issues) and pull
 requests.
 
 ## Contents

@@ -23,7 +23,7 @@ repository's Security tab. Otherwise open an issue asking for a private contact
 method, without including the vulnerability.
 
 For ordinary bugs, use
-[GitHub Issues](https://github.com/ChimeraGaming/Thjalfi---ThorBoot/issues).
+[GitHub Issues](https://github.com/ChimeraGaming/Thjalfi-ThorBoot/issues).
 
 ## [03] Keep private information out of reports
 
