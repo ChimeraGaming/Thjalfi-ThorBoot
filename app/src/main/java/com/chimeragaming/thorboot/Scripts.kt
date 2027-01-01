@@ -5,7 +5,7 @@ object Scripts {
     const val DIR = "/data/local/thorboot"
     const val BLANK = "blank.zip"
     private const val MODULE = "/data/adb/modules/thorboot"
-    private const val PROPERTY = "persist.sys.customanim.boot"
+    const val PROPERTY = "persist.sys.customanim.boot"
 
     val readState = """
         echo "boot_id=${'$'}(cat /proc/sys/kernel/random/boot_id)"

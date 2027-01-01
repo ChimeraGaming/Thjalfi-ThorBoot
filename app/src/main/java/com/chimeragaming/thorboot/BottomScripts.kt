@@ -40,6 +40,20 @@ object BottomScripts {
         chmod 644 $MODULE/module.prop $MODULE/service.sh
     """.trimIndent()
 
+    // Fast Boot and the stock animation keep their own length.
+    fun matchLengths(app: String) = """
+        top="${'$'}(getprop ${Scripts.PROPERTY})"
+        case "${'$'}top" in
+          */${Scripts.BLANK}) exit 0 ;;
+          ${Scripts.DIR}/*) ;;
+          *) exit 0 ;;
+        esac
+        [ -f "${'$'}top" ] || exit 0
+        bottom=
+        for f in $DIR/*.zip; do [ -f "${'$'}f" ] && bottom="${'$'}f"; done
+        CLASSPATH='$app' app_process /system/bin ${Lengths::class.java.name} "${'$'}top" ${'$'}bottom
+    """.trimIndent()
+
     val remove = """
         rm -rf $MODULE $DIR
         [ ! -e $MODULE ]

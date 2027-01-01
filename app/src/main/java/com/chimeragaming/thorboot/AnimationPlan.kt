@@ -10,15 +10,17 @@ data class Description(val width: Int, val height: Int, val fps: Int, val parts:
         parts.forEach { append("${it.type} ${it.count} ${it.pause} ${it.folder}\n") }
     }
 
+    /** How many frames always play, whether or not Android is ready. */
+    fun fixedFrames(frames: List<Int>) = parts.withIndex().filter { (i, part) -> i == 0 || part.type == 'c' }
+        .sumOf { (i, part) -> maxOf(part.count, 1).toLong() * (frames[i] + part.pause.toLong()) }
+
     /** What would go wrong at startup with an animation made elsewhere, or null. */
     fun problemOn(screen: ThorScreen, frames: List<Int>): String? {
         if (width != screen.width || height != screen.height) return "it is $width x $height, which does not fit this screen"
         if (screen == ThorScreen.BOTTOM) return null
         // The Thor's player keeps repeated frames in memory, and must finish these parts before Android can start.
         parts.forEachIndexed { i, part -> if (part.count != 1 && frames[i] > LOOP_FRAMES) return "it repeats more than $LOOP_FRAMES frames" }
-        val fixed = parts.withIndex().filter { (i, part) -> i == 0 || part.type == 'c' }
-            .sumOf { (i, part) -> maxOf(part.count, 1).toLong() * (frames[i] + part.pause.toLong()) }
-        if (fixed > fps * MAX_FIXED_SECONDS) return "it would hold up the start for more than $MAX_FIXED_SECONDS seconds"
+        if (fixedFrames(frames) > fps * MAX_FIXED_SECONDS) return "it would hold up the start for more than $MAX_FIXED_SECONDS seconds"
         return null
     }
 

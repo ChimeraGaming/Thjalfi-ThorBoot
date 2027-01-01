@@ -19,6 +19,9 @@ class AnimationReader(file: File) : AutoCloseable {
     }
     val frameCount get() = frames.sumOf { it.size }
 
+    /** Seconds that always play, whether or not Android is ready. */
+    val fixedSeconds get() = description.fixedFrames(frames.map { it.size }).toDouble() / description.fps
+
     /** Length in seconds, counting an endless part once. */
     val seconds: Double
         get() = description.parts.withIndex().sumOf { (i, part) ->

@@ -169,6 +169,18 @@ A video that can stop early or loop took no longer to start than a blank screen.
 
 ThorBoot therefore puts a single short part first and the main image second. JPEG frames also work.
 
+### Playing videos to the end
+
+A part marked `c` plays in full even after Android is ready. The bottom screen's player stops when the top animation ends, so ThorBoot adds a last `c` part to a shorter top animation. It holds the final frame until the bottom video is done. One or two starts each:
+
+| Top | Bottom | Top animation started | Top animation ended |
+| --- | --- | --- | --- |
+| 8.9 s | 18.4 s | 6.0 | 25.0 |
+| 10 s at 30 fps | 20 s at 30 fps | 6.1, 6.3 | 26.7, 27.0 |
+| 45 s | 20 s at 30 fps | 6.3 | 38.8 |
+
+In the second row the bottom player showed all 600 frames. **Reproduced.** In the last row Android logged `BOOT TIMEOUT: forcing display enabled` and ended the animation after 32.5 seconds, so longer videos are cut off. One start. **Confirmed.**
+
 ### Time until the home screen
 
 Seconds since the kernel started, on the test device's own launcher.

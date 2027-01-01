@@ -24,7 +24,7 @@ Paths are relative to `app/src/main/java/com/chimeragaming/thorboot`.
 | Writing and reading animations | `BootAnimationArchive.kt`, `AnimationReader.kt` |
 | Preview | `Simulator.kt` |
 | Saved screens | `SavedTab.kt`, `SavedScreens.kt` |
-| Bottom screen at startup | `BottomPlayer.kt` |
+| Bottom screen at startup | `BottomPlayer.kt`, `Lengths.kt` |
 
 ## [02] What is written to the device
 

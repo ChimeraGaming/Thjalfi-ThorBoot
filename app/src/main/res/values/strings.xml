@@ -110,11 +110,12 @@
     <string name="video_hold">Play it all, then hold the last frame</string>
     <string name="video_hold_note">Waits on the last frame if the Thor needs longer.</string>
     <string name="video_finish">Play it all</string>
-    <string name="video_finish_note">Android waits for the video to end.</string>
+    <string name="video_finish_note">The start lasts as long as the video.</string>
     <string name="source_line">Video: %1$d x %2$d, %3$.1f s, %4$.0f fps, %5$s</string>
     <string name="result_line">Startup: %1$d x %2$d, %3$.1f s, %4$d fps, %5$d frames</string>
     <string name="size_line">About %1$.1f MB. %2$.0f GB free.</string>
-    <string name="warn_delay">This makes each start about %1$.0f seconds longer.</string>
+    <string name="warn_delay">Playing it all makes each start about %1$.0f seconds longer.</string>
+    <string name="warn_long">Android ends the animation after about %1$d seconds. Trim or speed up the video to see all of it.</string>
     <string name="warn_loop">Too long to loop. Keep it to %1$d frames or fewer by trimming it or lowering the frame rate.</string>
     <string name="warn_large">This is larger than the stock animation, which is 130 MB. Shorter or fewer frames will play more smoothly.</string>
     <string name="warn_space">There is not enough free space to make this.</string>
@@ -126,7 +127,7 @@
     <string name="top_screen">Top screen</string>
     <string name="bottom_screen">Bottom screen</string>
     <string name="remove_bottom">Remove</string>
-    <string name="bottom_note">The bottom screen stops when the top one does.</string>
+    <string name="bottom_note">The start lasts until both screens have finished. With Fast Boot or the stock animation on top, the bottom stops when that does.</string>
     <string name="saved_tab">Saved</string>
     <string name="saved_intro">A saved screen keeps the top and bottom together. Tap a picture to preview it.</string>
     <string name="previous">Back</string>

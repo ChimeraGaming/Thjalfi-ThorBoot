@@ -171,6 +171,27 @@ class BootTest {
     }
 
     @Test
+    fun topAnimationWaitsForTheBottomOne() {
+        val file = java.io.File.createTempFile("top", ".zip")
+        val own = Description(1920, 1080, 10, listOf(Part('c', 1, 0, "part0")))
+        BootAnimationArchive(file.outputStream()).use { zip ->
+            zip.add("desc.txt", own.encode().toByteArray())
+            repeat(20) { zip.add("part0/%02d.png".format(it), byteArrayOf(it.toByte())) }
+        }
+        fun read() = AnimationReader(file).use { it.description to it.fixedSeconds }
+        Lengths.match(file, 5.0)
+        assertEquals(5.5, read().second, 0.01)
+        assertEquals(Part('c', 1, 34, Lengths.HOLD), read().first.parts.last())
+        AnimationReader(file).use { assertEquals(listOf("hold/00000.png"), it.frames.last().map { entry -> entry.name }) }
+        // Changing the bottom again starts from the animation's own length.
+        Lengths.match(file, 3.0)
+        assertEquals(3.5, read().second, 0.01)
+        Lengths.match(file, 1.0)
+        assertEquals(own, read().first)
+        file.delete()
+    }
+
+    @Test
     fun savedNamesAreSafeAsFileNames() {
         assertEquals("Untitled", SavedScreens.cleanName(" \n "))
         assertEquals(40, SavedScreens.cleanName("x".repeat(90)).length)

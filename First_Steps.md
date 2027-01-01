@@ -39,8 +39,13 @@ video. Save your screens in **Saved** first if you want to come back to them.
 To see both screens working, open **Saved** and use **Startup time test**. It
 counts to 8.8 seconds on the top screen and 18.3 on the bottom: the average
 startup with Fast Boot and with stock on the Thor it was made on. Tapping
-its picture shows the whole count. A real start shows only about the first 3
-seconds, because Android is ready by then.
+its picture previews the count. In a real start both clips play to the end, so
+that start takes about 25 seconds.
+
+Videos play to the end by default, and the start lasts until both screens have
+finished. Android ends the animation after about 32 seconds, so keep videos
+shorter than that. For a faster start, choose **Stop early** on the **Ending**
+page for the top screen and **Loop until then** for the bottom.
 
 ## [03] If something does not work
 

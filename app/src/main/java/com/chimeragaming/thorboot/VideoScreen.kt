@@ -79,7 +79,7 @@ class VideoEditor(val screen: ThorScreen) {
     var speed by mutableStateOf(1.0)
     var fps by mutableStateOf<Int?>(30)
     var customFps by mutableStateOf(false)
-    var ending by mutableStateOf(if (screen == ThorScreen.BOTTOM) VideoEnding.LOOP else VideoEnding.INTERRUPT)
+    var ending by mutableStateOf(if (screen == ThorScreen.BOTTOM) VideoEnding.HOLD_LAST else VideoEnding.FINISH)
     var fadeIn by mutableStateOf(false)
     var fadeOut by mutableStateOf(false)
 
@@ -258,6 +258,8 @@ private fun Details(job: VideoJob, bytes: Long, free: Long) {
     Body(stringResource(R.string.source_line, info.width, info.height, info.seconds, info.fps, info.format))
     Body(stringResource(R.string.result_line, job.screen.width, job.screen.height, plan.seconds, plan.fps, plan.frames))
     Body(stringResource(R.string.size_line, bytes / 1e6, free / 1e9))
+    val delay = plan.seconds - READY_SECONDS
+    if (plan.ending in listOf(VideoEnding.FINISH, VideoEnding.HOLD_LAST) && delay >= 1) Body(stringResource(R.string.warn_delay, delay))
 }
 
 @Composable
@@ -265,14 +267,16 @@ private fun Warnings(job: VideoJob, bytes: Long, noSpace: Boolean, tooLongToLoop
     val plan = job.plan
     if (noSpace) Notice(stringResource(R.string.warn_space))
     if (tooLongToLoop) Notice(stringResource(R.string.warn_loop, Description.LOOP_FRAMES))
-    val delay = plan.seconds - READY_SECONDS
-    if (job.screen == ThorScreen.TOP && plan.ending in listOf(VideoEnding.FINISH, VideoEnding.HOLD_LAST) && delay >= 1) Notice(stringResource(R.string.warn_delay, delay))
+    if (plan.seconds > LONGEST_SECONDS && plan.ending in listOf(VideoEnding.FINISH, VideoEnding.HOLD_LAST)) Notice(stringResource(R.string.warn_long, LONGEST_SECONDS))
     if (bytes > STOCK_BYTES) Notice(stringResource(R.string.warn_large))
     if (plan.fps > 30) Notice(stringResource(R.string.warn_fps))
 }
 
 // Measured on the Thor: Android is ready about this long after the animation appears.
 private const val READY_SECONDS = 3.0
+
+// Measured too: Android then stops waiting and ends the animation.
+private const val LONGEST_SECONDS = 32
 
 @Composable
 private fun Progress(editor: VideoEditor, frames: Int) {
@@ -474,10 +478,10 @@ private fun Endings(editor: VideoEditor) {
     val bottom = editor.screen == ThorScreen.BOTTOM
     Body(stringResource(if (bottom) R.string.bottom_note else R.string.when_ready), Modifier.padding(vertical = 2.dp))
     listOf(
+        Triple(VideoEnding.FINISH, R.string.video_finish, R.string.video_finish_note),
+        Triple(VideoEnding.HOLD_LAST, R.string.video_hold, R.string.video_hold_note),
         Triple(VideoEnding.INTERRUPT, R.string.ending_interrupt, R.string.video_interrupt_note),
         Triple(VideoEnding.LOOP, R.string.video_loop, R.string.video_loop_note),
-        Triple(VideoEnding.HOLD_LAST, R.string.video_hold, R.string.video_hold_note),
-        Triple(VideoEnding.FINISH, R.string.video_finish, R.string.video_finish_note),
     ).filter { !bottom || it.first in BOTTOM_ENDINGS }.forEach { (ending, title, note) -> Choice(editor.ending == ending, { editor.ending = ending }, title, note) }
 }
 
@@ -501,5 +505,5 @@ private fun Speed(editor: VideoEditor) {
 
 private const val SHORTEST = 0.2
 
-// It ends with the top screen, so only the ways to fill the time until then make sense.
+// Android takes the screen back when both have finished, so it always needs something to show until then.
 private val BOTTOM_ENDINGS = listOf(VideoEnding.LOOP, VideoEnding.HOLD_LAST)

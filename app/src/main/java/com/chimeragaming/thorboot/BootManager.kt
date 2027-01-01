@@ -40,7 +40,7 @@ class BootManager(private val context: Context) {
         return when (screen) {
             ThorScreen.TOP -> use(file, name)
             ThorScreen.BOTTOM -> RootShell.run(BottomScripts.use(file.path, name, context.packageCodePath))
-        }
+        }.thenMatch()
     }
 
     fun use(saved: SavedScreen): ShellResult {
@@ -69,7 +69,9 @@ class BootManager(private val context: Context) {
         }
     }
 
-    fun clearBottom(): ShellResult = RootShell.run(BottomScripts.remove)
+    fun clearBottom(): ShellResult = RootShell.run(BottomScripts.remove).thenMatch()
+
+    private fun ShellResult.thenMatch() = if (ok) RootShell.run(BottomScripts.matchLengths(context.packageCodePath)) else this
 
     private fun use(file: File, name: String) = RootShell.run(Scripts.useAnimation(file.path, name))
 
