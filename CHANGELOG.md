@@ -15,3 +15,9 @@ on one AYN Thor with Android 13, firmware V1.0.0.377.
 - Save screens, and share, import and export them. One pair is included.
 - Record startup times and compare them with stock.
 - Restore the stock startup.
+
+Checked on the Thor: both screens with pictures and with videos, GIF, MP4, WebM
+and MKV files, saved screens, and restoring stock.
+
+Not tested yet: MOV and AVI files, portrait and HDR video, 60 fps at startup,
+sending a saved screen to another device, and other firmware versions.

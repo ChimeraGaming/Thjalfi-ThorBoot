@@ -50,7 +50,7 @@ object VideoSource {
             open(extractor, context, uri)
             val format = videoTrack(extractor) ?: throw VideoProblem(R.string.video_no_picture)
             val mime = format.getString(MediaFormat.KEY_MIME)!!
-            val name = mime.substringAfter('/')
+            val name = mime.substringAfterLast('/').substringAfterLast('.').uppercase()
             if (decoderFor(format) == null) throw VideoProblem(R.string.video_codec, name)
             val sideways = format.getInteger(MediaFormat.KEY_ROTATION, 0) % 180 != 0
             val width = format.getInteger(MediaFormat.KEY_WIDTH)
