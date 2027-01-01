@@ -1,8 +1,8 @@
 # Thjalfi - ThorBoot
 
-[![Release v1.0.0](https://img.shields.io/badge/release-v1.0.0-8957e5?style=for-the-badge&logo=github)](https://github.com/ChimeraGaming/ThorBoot/releases)
+[![Release v1.0.0](https://img.shields.io/badge/release-v1.0.0-8957e5?style=for-the-badge&logo=github)](https://github.com/ChimeraGaming/Thjalfi---ThorBoot/releases)
 ![Android](https://img.shields.io/badge/Android-13-3DDC84?style=for-the-badge&logo=android&logoColor=white)
-[![Star this repository](https://img.shields.io/github/stars/ChimeraGaming/ThorBoot?style=for-the-badge&logo=github&label=STAR%20THIS%20REPOSITORY&color=f5c542)](https://github.com/ChimeraGaming/ThorBoot)
+[![Star this repository](https://img.shields.io/github/stars/ChimeraGaming/Thjalfi---ThorBoot?style=for-the-badge&logo=github&label=STAR%20THIS%20REPOSITORY&color=f5c542)](https://github.com/ChimeraGaming/Thjalfi---ThorBoot)
 
 <img src="Documentation/Images/Logo.png" alt="ThorBoot logo" width="200">
 

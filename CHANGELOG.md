@@ -1,7 +1,7 @@
 # Changelog
 
 Published release notes are available in
-[GitHub Releases](https://github.com/ChimeraGaming/ThorBoot/releases).
+[GitHub Releases](https://github.com/ChimeraGaming/Thjalfi---ThorBoot/releases).
 
 ## 1.0.0
 
