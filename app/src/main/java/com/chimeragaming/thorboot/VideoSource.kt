@@ -56,9 +56,14 @@ object VideoSource {
             val width = format.getInteger(MediaFormat.KEY_WIDTH)
             val height = format.getInteger(MediaFormat.KEY_HEIGHT)
             return retriever(context, uri) { retriever ->
-                val seconds = (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0) / 1000.0
+                var seconds = (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0) / 1000.0
+                var count = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toDoubleOrNull()
+                // Android reports only the first frame's length for an MP4 recorded in pieces, so read on to the end.
+                if (seconds < 1) measure(extractor)?.takeIf { it.first > seconds }?.let { (length, frames) ->
+                    seconds = length
+                    count = frames.toDouble()
+                }
                 if (seconds <= 0) throw VideoProblem(R.string.video_unreadable)
-                val count = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toDoubleOrNull()
                 val fps = count?.div(seconds)?.takeIf { it in 1.0..240.0 }
                     ?: format.getInteger(MediaFormat.KEY_FRAME_RATE, 30).toDouble()
                 VideoInfo(uri, if (sideways) height else width, if (sideways) width else height, seconds, fps, name, gif = false)
@@ -66,6 +71,18 @@ object VideoSource {
         } finally {
             extractor.release()
         }
+    }
+
+    /** Seconds and frames, counted from the frames themselves. */
+    private fun measure(extractor: MediaExtractor): Pair<Double, Int>? {
+        var last = 0L
+        var frames = 0
+        while (extractor.sampleTime >= 0) {
+            last = maxOf(last, extractor.sampleTime)
+            frames++
+            extractor.advance()
+        }
+        return if (frames < 2) null else last / 1e6 * frames / (frames - 1) to frames
     }
 
     fun open(extractor: MediaExtractor, context: Context, uri: Uri) = try {
