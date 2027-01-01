@@ -11,6 +11,10 @@
 **ThorBoot** changes how the AYN Thor starts up. Skip the stock animation, or
 show your own picture or video on each screen.
 
+> [!WARNING]
+> ThorBoot is **experimental**. It uses root to change how your device starts.
+> **Use it at your own risk.** Back up anything you cannot lose first.
+
 It needs root through Magisk. It has been tested on one AYN Thor with
 Android 13, firmware V1.0.0.377.
 
@@ -59,12 +63,15 @@ If the Thor does not start properly, see
 Copyright (c) 2026 ChimeraGaming.
 
 Original ThorBoot project material is licensed under
-[GNU GPL version 3 only](LICENSE) (`GPL-3.0-only`). You may use, study, modify,
-fork and distribute it under those terms, including commercially. Distribution
-must meet the license's source-code and other requirements.
+[GNU GPL version 3 only](LICENSE) (`GPL-3.0-only`).
 
-Third-party libraries keep their own licenses. [NOTICE.md](NOTICE.md) lists
-them, along with where the artwork came from.
+ThorBoot is open source. Anyone may use, edit, change, fork and share it, as
+long as any version they share stays open source under the same license. The
+license has the full terms.
+
+Third-party libraries keep their own licenses, and the bundled pictures belong
+to their owners. The GPL does not cover those pictures. See
+[NOTICE.md](NOTICE.md).
 
 </details>
 
@@ -100,7 +107,7 @@ See [Security](SECURITY.md) for reporting security issues and
 ### Repository layout
 
 ```text
-app/                      Android app, resources and unit tests
+app/                      Android app, bundled screens and unit tests
 Documentation/            Setup, development and device research guides
 gradle/                   Gradle wrapper
 .github/                  Issue and pull request templates
@@ -133,4 +140,5 @@ No code was taken from either project.
 ThorBoot is independent and is not affiliated with or endorsed by AYN, Google or
 the Magisk project. Names and trademarks belong to their respective owners.
 
-ThorBoot changes how your device starts. Use it at your own risk.
+ThorBoot is experimental and changes how your device starts. Use it at your own
+risk. It comes without any warranty, as the license explains.

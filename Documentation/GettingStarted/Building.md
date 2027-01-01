@@ -6,6 +6,7 @@
 - [02] [Build an APK](#02-build-an-apk)
 - [03] [Run the tests](#03-run-the-tests)
 - [04] [Include your own screens](#04-include-your-own-screens)
+- [05] [Sign a release](#05-sign-a-release)
 
 ## [01] Requirements
 
@@ -39,6 +40,21 @@ They do not need a device. Changes to startup also need a real restart.
 ## [04] Include your own screens
 
 Put `.thorboot` files in `app/src/main/assets/stock` before building. The app
-adds them to **Saved** the first time that tab is opened. Git ignores this
-folder, so check that you may redistribute a picture before sharing a build
-that includes it.
+adds them to **Saved** the first time that tab is opened. Check that you may
+redistribute a picture before sharing a build that includes it.
+
+## [05] Sign a release
+
+Create your own key with `keytool`, then put a `keystore.properties` file next
+to `settings.gradle.kts`:
+
+```text
+storeFile=C:/path/to/your-key.jks
+storePassword=
+keyAlias=
+keyPassword=
+```
+
+Run the `assembleRelease` task. Git ignores this file and `.jks` files. Keep both
+private, and back up the key: Android only accepts updates signed with the same
+one. Without this file the release APK is unsigned.

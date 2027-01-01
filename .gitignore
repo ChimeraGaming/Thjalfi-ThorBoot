@@ -8,6 +8,5 @@ local.properties
 .kotlin/
 *.apk
 *.jks
-
-# Pictures bundled with a build. Film stills, so not ours to publish.
-app/src/main/assets/stock/
+*.keystore
+keystore.properties

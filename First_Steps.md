@@ -9,6 +9,9 @@
 
 ## [01] Before you install
 
+ThorBoot is experimental. Use it at your own risk, and back up anything you
+cannot lose first.
+
 You need an AYN Thor with Android 13 and root through Magisk. ThorBoot has been
 tested on firmware V1.0.0.377. It does not unlock the bootloader or root the
 device for you.

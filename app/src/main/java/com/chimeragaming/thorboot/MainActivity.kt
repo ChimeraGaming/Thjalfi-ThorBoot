@@ -222,6 +222,7 @@ private fun Options(
         modifier = Modifier.padding(top = 12.dp),
     ) { Text(stringResource(R.string.restore)) }
     Body(stringResource(R.string.uninstall_note), Modifier.padding(top = 10.dp))
+    Body(stringResource(R.string.risk_note), Modifier.padding(top = 4.dp))
 }
 
 @Composable
