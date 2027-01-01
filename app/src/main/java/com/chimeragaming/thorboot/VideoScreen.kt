@@ -11,7 +11,6 @@ import android.view.Surface
 import android.view.TextureView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -194,7 +194,7 @@ fun VideoScreen(
     if (job == null) {
         Column(Modifier.padding(vertical = 10.dp)) {
             screens()
-            Body(stringResource(R.string.video_intro))
+            Body(stringResource(R.string.video_intro), Modifier.padding(top = 8.dp))
             Body(stringResource(R.string.video_formats), Modifier.padding(top = 4.dp, bottom = 12.dp))
             Button(onClick = ::pick, enabled = !editor.loading) { Text(stringResource(R.string.choose_video)) }
             editor.problem?.let { Notice(describe(it)) }
@@ -233,33 +233,36 @@ fun VideoScreen(
                 )
             }
         },
-        second = {
-            Details(job, bytes, free, noSpace, tooLongToLoop)
-            if (!converting) Settings(editor)
-        },
+        picker = screens,
+        pages = if (converting) listOf(Page(R.string.trim) { Details(job, bytes, free) }) else settings(editor) { Details(job, bytes, free) },
+        notices = { Warnings(job, bytes, noSpace, tooLongToLoop) },
     ) {
-        screens()
-        Player(editor, job.info)
+        Player(editor, job.info, Modifier.weight(1f, fill = false))
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { editor.playing = !editor.playing }, enabled = !converting) {
                 Text(stringResource(if (editor.playing) R.string.pause else R.string.play))
             }
             Body(stringResource(R.string.seconds, editor.position))
-            Body(stringResource(R.string.drag_hint), Modifier.weight(1f).padding(start = 16.dp))
+            Spacer(Modifier.weight(1f))
             TextButton(onClick = ::pick, enabled = !converting) { Text(stringResource(R.string.change_video)) }
         }
+        Body(stringResource(R.string.drag_hint), Modifier.padding(bottom = 6.dp))
         Timeline(editor, job.info, !converting)
     }
 }
 
 @Composable
-private fun Details(job: VideoJob, bytes: Long, free: Long, noSpace: Boolean, tooLongToLoop: Boolean) {
+private fun Details(job: VideoJob, bytes: Long, free: Long) {
     val info = job.info
     val plan = job.plan
-    Label(R.string.result)
     Body(stringResource(R.string.source_line, info.width, info.height, info.seconds, info.fps, info.format))
     Body(stringResource(R.string.result_line, job.screen.width, job.screen.height, plan.seconds, plan.fps, plan.frames))
     Body(stringResource(R.string.size_line, bytes / 1e6, free / 1e9))
+}
+
+@Composable
+private fun Warnings(job: VideoJob, bytes: Long, noSpace: Boolean, tooLongToLoop: Boolean) {
+    val plan = job.plan
     if (noSpace) Notice(stringResource(R.string.warn_space))
     if (tooLongToLoop) Notice(stringResource(R.string.warn_loop, Description.LOOP_FRAMES))
     val delay = plan.seconds - READY_SECONDS
@@ -307,11 +310,10 @@ private fun Timeline(editor: VideoEditor, info: VideoInfo, enabled: Boolean) {
 }
 
 @Composable
-private fun Player(editor: VideoEditor, info: VideoInfo) {
+private fun Player(editor: VideoEditor, info: VideoInfo, modifier: Modifier) {
     Box(
-        Modifier
-            .padding(top = 14.dp)
-            .fillMaxWidth(editorWidth(editor.screen, 0.76f))
+        modifier
+            .padding(top = 8.dp)
             .aspectRatio(editor.screen.ratio)
             .border(1.dp, Colours.outline)
             .clipToBounds()
@@ -429,10 +431,26 @@ private fun FilePlayer(editor: VideoEditor, info: VideoInfo) {
     )
 }
 
+private fun settings(editor: VideoEditor, details: @Composable () -> Unit) = listOf(
+    Page(R.string.trim) {
+        Trim(editor)
+        details()
+    },
+    Page(R.string.size) { SizeSettings(editor.edit) { editor.edit = it } },
+    Page(R.string.look) {
+        BackgroundSettings(editor.edit) { editor.edit = it }
+        if (editor.ending != VideoEnding.LOOP) {
+            Toggle(R.string.fade_in, editor.fadeIn) { editor.fadeIn = it }
+            if (editor.ending != VideoEnding.HOLD_LAST) Toggle(R.string.fade_out, editor.fadeOut) { editor.fadeOut = it }
+        }
+    },
+    Page(R.string.ending) { Endings(editor) },
+    Page(R.string.playback) { Speed(editor) },
+)
+
 @Composable
-private fun Settings(editor: VideoEditor) {
+private fun Trim(editor: VideoEditor) {
     val info = editor.info ?: return
-    Label(R.string.trim)
     RangeSlider(
         value = editor.start.toFloat()..editor.end.toFloat(),
         onValueChange = {
@@ -445,41 +463,39 @@ private fun Settings(editor: VideoEditor) {
         },
         valueRange = 0f..info.seconds.toFloat(),
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Number(R.string.trim_start, editor.start, 0.0..editor.end - SHORTEST) { editor.start = it; editor.position = it }
         Number(R.string.trim_end, editor.end, editor.start + SHORTEST..info.seconds) { editor.end = it; editor.position = it }
     }
+}
 
-    PlacementSettings(editor.edit) { editor.edit = it }
-
-    if (editor.screen == ThorScreen.BOTTOM) Body(stringResource(R.string.bottom_note), Modifier.padding(top = 14.dp))
-    Label(R.string.when_ready)
+@Composable
+private fun Endings(editor: VideoEditor) {
+    val bottom = editor.screen == ThorScreen.BOTTOM
+    Body(stringResource(if (bottom) R.string.bottom_note else R.string.when_ready), Modifier.padding(vertical = 2.dp))
     listOf(
         Triple(VideoEnding.INTERRUPT, R.string.ending_interrupt, R.string.video_interrupt_note),
         Triple(VideoEnding.LOOP, R.string.video_loop, R.string.video_loop_note),
         Triple(VideoEnding.HOLD_LAST, R.string.video_hold, R.string.video_hold_note),
         Triple(VideoEnding.FINISH, R.string.video_finish, R.string.video_finish_note),
-    ).filter { editor.screen == ThorScreen.TOP || it.first in BOTTOM_ENDINGS }.forEach { (ending, title, note) -> Choice(editor.ending == ending, { editor.ending = ending }, title, note) }
+    ).filter { !bottom || it.first in BOTTOM_ENDINGS }.forEach { (ending, title, note) -> Choice(editor.ending == ending, { editor.ending = ending }, title, note) }
+}
 
-    Label(R.string.frame_rate)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(stringResource(R.string.fps_original), editor.fps == null && !editor.customFps) { editor.customFps = false; editor.fps = null }
-        listOf(15, 24, 30, 60).forEach { rate ->
-            Chip(rate.toString(), editor.fps == rate && !editor.customFps) { editor.customFps = false; editor.fps = rate }
-        }
-        Chip(stringResource(R.string.custom), editor.customFps) { editor.customFps = true; editor.fps = editor.fps ?: 30 }
-    }
-    if (editor.customFps) Number(R.string.frame_rate, (editor.fps ?: 30).toDouble(), 1.0..VideoPlan.MAX_FPS.toDouble(), whole = true) { editor.fps = it.roundToInt() }
-
-    Label(R.string.playback)
+@Composable
+private fun Speed(editor: VideoEditor) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(0.5, 1.0, 1.5, 2.0).forEach { speed ->
-            Chip("${speed.toString().removeSuffix(".0")}x", editor.speed == speed) { editor.speed = speed }
+            Pill("${speed.toString().removeSuffix(".0")}x", editor.speed == speed) { editor.speed = speed }
         }
     }
-    if (editor.ending != VideoEnding.LOOP) {
-        Toggle(R.string.fade_in, editor.fadeIn) { editor.fadeIn = it }
-        if (editor.ending != VideoEnding.HOLD_LAST) Toggle(R.string.fade_out, editor.fadeOut) { editor.fadeOut = it }
+    Label(R.string.frame_rate)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        Pill(stringResource(R.string.fps_original), editor.fps == null && !editor.customFps) { editor.customFps = false; editor.fps = null }
+        listOf(15, 24, 30, 60).forEach { rate ->
+            Pill(rate.toString(), editor.fps == rate && !editor.customFps) { editor.customFps = false; editor.fps = rate }
+        }
+        Pill(stringResource(R.string.custom), editor.customFps) { editor.customFps = true; editor.fps = editor.fps ?: 30 }
+        if (editor.customFps) Number(R.string.custom, (editor.fps ?: 30).toDouble(), 1.0..VideoPlan.MAX_FPS.toDouble(), whole = true) { editor.fps = it.roundToInt() }
     }
 }
 
@@ -487,10 +503,3 @@ private const val SHORTEST = 0.2
 
 // It ends with the top screen, so only the ways to fill the time until then make sense.
 private val BOTTOM_ENDINGS = listOf(VideoEnding.LOOP, VideoEnding.HOLD_LAST)
-
-@Composable
-private fun Chip(text: String, chosen: Boolean, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, border = BorderStroke(1.dp, if (chosen) Amber else Colours.outline)) {
-        Text(text, color = if (chosen) Amber else Colours.onBackground)
-    }
-}

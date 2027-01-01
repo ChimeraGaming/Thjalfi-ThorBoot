@@ -13,7 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Shared by the image and video screens, and kept outside their scrolling part so it is always in reach. */
+/** Shared by the image and video screens. */
 @Composable
 fun Actions(
     enabled: Boolean,
@@ -25,18 +25,20 @@ fun Actions(
     onSave: () -> Unit,
     onRestart: () -> Unit,
 ) {
-    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val wide = wideScreen()
+    Row(Modifier.padding(top = if (wide) 0.dp else 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = onPreview, enabled = enabled) { Text(stringResource(R.string.preview)) }
         Button(onClick = onUse, enabled = enabled && canApply) { Text(stringResource(R.string.use_it)) }
         TextButton(onClick = onSave, enabled = enabled) { Text(stringResource(R.string.save_copy)) }
+        if (applied && !wide) Button(onClick = onRestart, enabled = enabled) { Text(stringResource(R.string.restart)) }
     }
     problem?.let { Notice(it) }
     if (applied) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (wide) Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.pending), Modifier.weight(1f), color = Amber, fontSize = 15.sp)
             Button(onClick = onRestart, enabled = enabled) { Text(stringResource(R.string.restart)) }
         }
     } else if (!canApply) {
-        Body(stringResource(R.string.use_needs_root), Modifier.padding(top = 6.dp))
+        Body(stringResource(R.string.use_needs_root), Modifier.padding(top = 4.dp))
     }
 }

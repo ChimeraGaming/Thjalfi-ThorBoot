@@ -37,6 +37,6 @@ fun Number(label: Int, value: Double, range: ClosedFloatingPointRange<Double>, w
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions { focus.clearFocus() },
         singleLine = true,
-        modifier = Modifier.width(if (whole) 180.dp else 120.dp).onFocusChanged { if (!it.isFocused) finish() },
+        modifier = Modifier.width(104.dp).onFocusChanged { if (!it.isFocused) finish() },
     )
 }

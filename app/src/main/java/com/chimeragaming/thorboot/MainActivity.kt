@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,9 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -21,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -68,7 +73,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val manager = BootManager(applicationContext)
-        setContent { MaterialTheme(colorScheme = Colours) { App(manager) } }
+        setContent {
+            MaterialTheme(colorScheme = Colours) {
+                // The usual 48 dp around every button does not fit the Thor's screens.
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 40.dp) { App(manager) }
+            }
+        }
     }
 }
 
@@ -106,7 +116,7 @@ private fun App(manager: BootManager) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
-            .padding(horizontal = if (wideScreen()) 28.dp else 20.dp, vertical = if (wideScreen()) 16.dp else 8.dp),
+            .padding(horizontal = if (wideScreen()) 28.dp else 20.dp, vertical = if (wideScreen()) 10.dp else 8.dp),
     ) {
         Header(snapshot, busy, tab) { tab = it }
         val current = snapshot
@@ -140,8 +150,13 @@ private fun App(manager: BootManager) {
             }
             return@Column
         }
-        Panes(leftWeight = 1.25f, second = { Times(current) }) {
-            Options(current, busy, error, manager, ::perform)
+        if (wideScreen()) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                Column(Modifier.weight(1.25f).verticalScroll(rememberScrollState())) { Options(current, busy, error, manager, ::perform) }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { Times(current) }
+            }
+        } else {
+            Pages(listOf(Page(R.string.options) { Options(current, busy, error, manager, ::perform) }, Page(R.string.times) { Times(current) }))
         }
     }
 }
@@ -154,7 +169,7 @@ private fun Header(snapshot: Snapshot?, busy: Boolean, tab: Tab, onTab: (Tab) ->
         else -> ""
     }
     val wide = wideScreen()
-    Row(Modifier.fillMaxWidth().padding(bottom = if (wide) 12.dp else 0.dp), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth().padding(bottom = if (wide) 6.dp else 0.dp), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.title), color = Colours.onBackground, fontSize = if (wide) 22.sp else 20.sp, fontWeight = FontWeight.SemiBold)
             if (wide) Body(stringResource(R.string.tagline))
@@ -189,16 +204,15 @@ private fun Options(
     fun act(vararg actions: () -> ShellResult) = perform(actions)
 
     if (!state.supported) Notice(stringResource(R.string.wrong_device))
-    if (config.showsOwn) Body(stringResource(R.string.custom_active), Modifier.padding(vertical = 8.dp))
     if (state.guardTripped) Notice(stringResource(R.string.guard_tripped))
     if (config.otherAnimation) Notice(stringResource(R.string.other_module))
     error?.let { Notice(stringResource(R.string.failed, it)) }
 
-    Option(R.string.fast_boot, R.string.fast_boot_note, config.skipAnimation && config.displayFix && config.bottom == null, enabled, large = true) { on ->
+    Option(R.string.fast_boot, if (config.showsOwn) R.string.fast_boot_replaces else R.string.fast_boot_note, config.skipAnimation && config.displayFix && config.bottom == null, enabled, large = true) { on ->
         act({ manager.setSkipAnimation(on) }, { manager.setDisplayFix(on) }, { manager.clearBottom() })
     }
     if (snapshot.restartNeeded) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.pending), Modifier.weight(1f), color = Amber, fontSize = 15.sp)
             Button(onClick = { act({ manager.restart(); ShellResult(0, "") }) }, enabled = !busy) {
                 Text(stringResource(R.string.restart))
@@ -214,15 +228,16 @@ private fun Options(
     }
     HorizontalDivider()
 
-    OutlinedButton(
-        onClick = {
-            act({ manager.setSkipAnimation(false) }, { manager.setDisplayFix(false) }, { manager.clearBottom() })
-        },
-        enabled = !busy && (config.animation != null || config.bottom != null || config.displayFix || state.guardTripped),
-        modifier = Modifier.padding(top = 12.dp),
-    ) { Text(stringResource(R.string.restore)) }
-    Body(stringResource(R.string.uninstall_note), Modifier.padding(top = 10.dp))
-    Body(stringResource(R.string.risk_note), Modifier.padding(top = 4.dp))
+    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        OutlinedButton(
+            onClick = {
+                act({ manager.setSkipAnimation(false) }, { manager.setDisplayFix(false) }, { manager.clearBottom() })
+            },
+            enabled = !busy && (config.animation != null || config.bottom != null || config.displayFix || state.guardTripped),
+        ) { Text(stringResource(R.string.restore)) }
+        Body(stringResource(R.string.uninstall_note), Modifier.weight(1f))
+    }
+    Body(stringResource(R.string.risk_note), Modifier.padding(top = 6.dp))
 }
 
 @Composable
@@ -232,7 +247,7 @@ private fun Option(title: Int, note: Int, checked: Boolean, enabled: Boolean, la
             .fillMaxWidth()
             .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .alpha(if (enabled) 1f else 0.55f)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
@@ -249,9 +264,9 @@ private fun Times(snapshot: Snapshot) {
     val current = BootStats.of(snapshot.records, snapshot.bootedWith)
     Text(
         stringResource(R.string.times),
-        Modifier.padding(top = 12.dp, bottom = 6.dp),
+        Modifier.padding(top = 8.dp, bottom = 2.dp),
         color = Colours.onBackground,
-        fontSize = 20.sp,
+        fontSize = 18.sp,
     )
     if (current == null) {
         Body(stringResource(R.string.times_empty))
@@ -275,15 +290,15 @@ private fun Times(snapshot: Snapshot) {
             }
             else -> stringResource(R.string.slower, seconds(abs(stock.average - current.average)))
         }
-        Text(summary, Modifier.padding(top = 8.dp), color = if (stock == null) Grey else Amber, fontSize = 16.sp)
+        Text(summary, Modifier.padding(top = 4.dp), color = if (stock == null) Grey else Amber, fontSize = 16.sp)
     }
-    Body(stringResource(R.string.times_note), Modifier.padding(top = 10.dp))
-    Body(stringResource(R.string.icon_credit), Modifier.padding(top = 10.dp))
+    Body(stringResource(R.string.times_note), Modifier.padding(top = 6.dp))
+    Body(stringResource(R.string.icon_credit), Modifier.padding(top = 6.dp))
 }
 
 @Composable
 private fun TimeRow(label: String, first: String, second: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Text(label, Modifier.weight(1f), color = Grey, fontSize = 15.sp)
         Text(first, Modifier.weight(1f), color = Colours.onBackground, fontSize = 15.sp)
         Text(second, Modifier.weight(1.2f), color = Colours.onBackground, fontSize = 15.sp)

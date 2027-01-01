@@ -4,6 +4,8 @@
     <string name="tagline">Your boot. Your way.</string>
     <string name="fast_boot">Fast Boot</string>
     <string name="fast_boot_note">Turns on the two options that save time.</string>
+    <string name="fast_boot_replaces">Replaces your own animation with a black screen.</string>
+    <string name="options">Options</string>
     <string name="skip_animation">Skip the Thor animation</string>
     <string name="skip_animation_note">Shows a black screen instead. The stock animation is not changed.</string>
     <string name="fix_delay">Fix the display delay</string>
@@ -36,7 +38,6 @@
     <string name="failed">That did not work: %1$s</string>
     <string name="retry">Try again</string>
     <string name="device_line">%1$s, firmware %2$s</string>
-    <string name="custom_active">Your own animation is set. Turning on Fast Boot replaces it with a black screen.</string>
     <string name="image_boot">Image</string>
     <string name="choose_image">Choose image</string>
     <string name="change_image">Change image</string>
@@ -54,16 +55,17 @@
     <string name="flip_v">Flip upside down</string>
     <string name="reset">Reset</string>
     <string name="background">Background</string>
+    <string name="look">Look</string>
     <string name="background_hex">Colour code</string>
-    <string name="when_ready">When Android is ready</string>
+    <string name="ending">Ending</string>
+    <string name="when_ready">When Android is ready:</string>
     <string name="ending_finish">Finish the full time first</string>
     <string name="ending_finish_note">A time longer than about 3 seconds delays reaching Android.</string>
     <string name="ending_interrupt">Stop early</string>
-    <string name="ending_interrupt_note">Ends at the time below, or sooner if Android is ready.</string>
+    <string name="ending_interrupt_note">Ends at this time, or sooner if Android is ready.</string>
     <string name="ending_hold">Stay until then</string>
     <string name="ending_hold_note">Keeps the picture up for as long as the Thor needs.</string>
     <string name="duration">Duration</string>
-    <string name="duration_unit">seconds, from 1 to 10</string>
     <string name="fade_in">Fade in</string>
     <string name="fade_out">Fade out</string>
     <string name="preview">Preview</string>
@@ -109,7 +111,6 @@
     <string name="video_hold_note">Waits on the last frame if the Thor needs longer.</string>
     <string name="video_finish">Play it all</string>
     <string name="video_finish_note">Android waits for the video to end.</string>
-    <string name="result">Finished animation</string>
     <string name="source_line">Video: %1$d x %2$d, %3$.1f s, %4$.0f fps, %5$s</string>
     <string name="result_line">Startup: %1$d x %2$d, %3$.1f s, %4$d fps, %5$d frames</string>
     <string name="size_line">About %1$.1f MB. %2$.0f GB free.</string>
@@ -128,6 +129,9 @@
     <string name="bottom_note">The bottom screen stops when the top one does.</string>
     <string name="saved_tab">Saved</string>
     <string name="saved_intro">A saved screen keeps the top and bottom together. Tap a picture to preview it.</string>
+    <string name="previous">Back</string>
+    <string name="next">Next</string>
+    <string name="page">%1$d of %2$d</string>
     <string name="save_current">Save current screens</string>
     <string name="import_file">Import</string>
     <string name="imported_name">Imported</string>

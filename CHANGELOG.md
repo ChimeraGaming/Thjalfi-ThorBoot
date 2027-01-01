@@ -15,6 +15,7 @@ on one AYN Thor with Android 13, firmware V1.0.0.377.
 - Save screens, and share, import and export them. Two are included: a pair of
   pictures, and a startup time test that counts on both screens.
 - Record startup times and compare them with stock.
+- Fit every tab on both screens without scrolling.
 - Restore the stock startup.
 
 Checked on the Thor:

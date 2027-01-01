@@ -12,16 +12,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,6 +68,7 @@ fun SavedTab(
     var working by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var previewing by remember { mutableStateOf<File?>(null) }
+    var page by remember { mutableStateOf(0) }
     var naming by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<SavedScreen?>(null) }
     var deleting by remember { mutableStateOf<SavedScreen?>(null) }
@@ -125,55 +127,70 @@ fun SavedTab(
         )
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 10.dp, bottom = 16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = { naming = true }, enabled = !working && canApply && config?.showsOwn == true) { Text(stringResource(R.string.save_current)) }
-            OutlinedButton(onClick = { importer.launch(arrayOf("*/*")) }, enabled = !working) { Text(stringResource(R.string.import_file)) }
-        }
-        Body(stringResource(R.string.saved_intro), Modifier.padding(vertical = 8.dp))
-        (message ?: applyError?.let { stringResource(R.string.failed, it) })?.let { Notice(it) }
-        if (applied) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.pending), Modifier.weight(1f), color = Amber, fontSize = 15.sp)
-                Button(onClick = restart, enabled = canApply) { Text(stringResource(R.string.restart)) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val columns = if (wideScreen()) 2 else 1
+        val notice = message ?: applyError?.let { stringResource(R.string.failed, it) }
+        // What is left under the buttons, the hint and any message decides how many fit on a page.
+        val used = 76.dp + (if (applied) 44.dp else 0.dp) + (if (notice != null) 40.dp else 0.dp)
+        val rows = ((maxHeight - used) / CARD).toInt().coerceAtLeast(1)
+        val pages = all.chunked(rows * columns)
+        val shown = page.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
+
+        Column(Modifier.padding(top = 8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { naming = true }, enabled = !working && canApply && config?.showsOwn == true) { Text(stringResource(R.string.save_current)) }
+                OutlinedButton(onClick = { importer.launch(arrayOf("*/*")) }, enabled = !working) { Text(stringResource(R.string.import_file)) }
+                Spacer(Modifier.weight(1f))
+                if (pages.size > 1) {
+                    Link(R.string.previous, shown > 0) { page = shown - 1 }
+                    Body(stringResource(R.string.page, shown + 1, pages.size))
+                    Link(R.string.next, shown < pages.lastIndex) { page = shown + 1 }
+                }
             }
-        }
-        all.forEach { saved ->
-            HorizontalDivider()
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Pair(saved) { previewing = it }
-                Column(Modifier.weight(1f)) {
-                    Text(saved.name, color = Colours.onBackground, fontSize = 18.sp)
-                    FlowRow(verticalArrangement = Arrangement.Center) {
-                        Button(onClick = { message = null; use(saved) }, enabled = canApply && !working, modifier = Modifier.padding(end = 8.dp)) {
-                            Text(stringResource(R.string.use_it))
+            Body(stringResource(R.string.saved_intro), Modifier.padding(vertical = 6.dp))
+            notice?.let { Notice(it) }
+            if (applied) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.pending), Modifier.weight(1f), color = Amber, fontSize = 15.sp)
+                    Button(onClick = restart, enabled = canApply) { Text(stringResource(R.string.restart)) }
+                }
+            }
+            pages.getOrNull(shown)?.chunked(columns)?.forEach { row ->
+                Row(Modifier.fillMaxWidth().height(CARD), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    row.forEach { saved ->
+                        Column(Modifier.weight(1f)) {
+                            HorizontalDivider()
+                            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ThorScreen.entries.forEach { Thumbnail(saved, it, 48.dp) { file -> previewing = file } }
+                                Text(saved.name, Modifier.padding(start = 8.dp), color = Colours.onBackground, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            Row {
+                                Link(R.string.use_it, canApply && !working) { message = null; use(saved) }
+                                Link(R.string.share, !working) { share(saved) }
+                                Link(R.string.export, !working) { exporting = saved; exporter.launch(SavedScreens.fileName(saved)) }
+                                Link(R.string.rename, !working) { renaming = saved }
+                                Link(R.string.delete, !working) { deleting = saved }
+                            }
                         }
-                        Link(R.string.share, !working) { share(saved) }
-                        Link(R.string.export, !working) { exporting = saved; exporter.launch(SavedScreens.fileName(saved)) }
-                        Link(R.string.rename, !working) { renaming = saved }
-                        Link(R.string.delete, !working) { deleting = saved }
                     }
+                    if (row.size < columns) Spacer(Modifier.weight(1f))
                 }
             }
         }
     }
 }
 
+/** Divider, pictures and buttons. */
+private val CARD = 100.dp
+
 private fun nameOf(cursor: android.database.Cursor?) =
     cursor?.use { if (it.moveToFirst()) it.getString(0)?.substringBeforeLast('.') else null }
 
 @Composable
-private fun Link(text: Int, enabled: Boolean, onClick: () -> Unit) = TextButton(onClick = onClick, enabled = enabled) { Text(stringResource(text)) }
+private fun Link(text: Int, enabled: Boolean, onClick: () -> Unit) =
+    TextButton(onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(text)) }
 
-/** The two screens stacked the way they sit on the Thor. Tapping one previews it. */
-@Composable
-private fun Pair(saved: SavedScreen, onPreview: (File) -> Unit) {
-    val height = 64.dp
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        ThorScreen.entries.forEach { Thumbnail(saved, it, height, onPreview) }
-    }
-}
-
+/** Tapping it previews it. */
 @Composable
 private fun Thumbnail(saved: SavedScreen, screen: ThorScreen, height: Dp, onPreview: (File) -> Unit) {
     val file = saved.file(screen)

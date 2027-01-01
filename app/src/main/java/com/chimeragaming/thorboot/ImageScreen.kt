@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
@@ -139,7 +137,7 @@ fun ImageScreen(
     if (image == null) {
         Column(Modifier.padding(vertical = 10.dp)) {
             screens()
-            Body(stringResource(R.string.image_intro))
+            Body(stringResource(R.string.image_intro), Modifier.padding(top = 8.dp))
             Body(stringResource(R.string.image_formats), Modifier.padding(top = 4.dp, bottom = 12.dp))
             Button(onClick = { picker.launch(arrayOf("image/*")) }, enabled = !working) { Text(stringResource(R.string.choose_image)) }
             message?.let { Notice(it) }
@@ -161,10 +159,10 @@ fun ImageScreen(
             )
             if (working) Body(stringResource(R.string.working))
         },
-        second = { Settings(editor) },
+        picker = screens,
+        pages = settings(editor),
     ) {
-        screens()
-        Editor(editor, image)
+        Editor(editor, image, Modifier.weight(1f, fill = false))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Body(stringResource(R.string.drag_hint), Modifier.weight(1f))
             TextButton(onClick = { picker.launch(arrayOf("image/*")) }, enabled = !working) { Text(stringResource(R.string.change_image)) }
@@ -173,11 +171,10 @@ fun ImageScreen(
 }
 
 @Composable
-private fun Editor(editor: ImageEditor, image: Bitmap) {
+private fun Editor(editor: ImageEditor, image: Bitmap, modifier: Modifier) {
     Canvas(
-        Modifier
-            .padding(top = 14.dp)
-            .fillMaxWidth(editorWidth(editor.screen, 1f))
+        modifier
+            .padding(top = 8.dp)
             .aspectRatio(editor.screen.ratio)
             .border(1.dp, Colours.outline)
             .clipToBounds()
@@ -215,25 +212,29 @@ fun Modifier.movable(key: Any, screen: ThorScreen, current: () -> ImageEdit, onC
 }
 
 @Composable
-fun PlacementSettings(edit: ImageEdit, onChange: (ImageEdit) -> Unit) {
-    Label(R.string.size)
+fun SizeSettings(edit: ImageEdit, onChange: (ImageEdit) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(Sizing.FIT to R.string.fit, Sizing.FILL to R.string.fill, Sizing.STRETCH to R.string.stretch, Sizing.ORIGINAL to R.string.original)
             .forEach { (sizing, name) ->
-                val chosen = edit.sizing == sizing
-                OutlinedButton(
-                    onClick = { onChange(edit.copy(sizing = sizing, zoom = 1f, offsetX = 0f, offsetY = 0f)) },
-                    border = BorderStroke(1.dp, if (chosen) Amber else Colours.outline),
-                ) { Text(stringResource(name), color = if (chosen) Amber else Colours.onBackground) }
+                Pill(stringResource(name), edit.sizing == sizing) { onChange(edit.copy(sizing = sizing, zoom = 1f, offsetX = 0f, offsetY = 0f)) }
             }
-        OutlinedButton(onClick = { onChange(edit.copy(quarterTurns = (edit.quarterTurns + 1) % 4)) }) { Text(stringResource(R.string.rotate)) }
-        OutlinedButton(onClick = { onChange(edit.copy(flipHorizontal = !edit.flipHorizontal)) }) { Text(stringResource(R.string.flip_h)) }
-        OutlinedButton(onClick = { onChange(edit.copy(flipVertical = !edit.flipVertical)) }) { Text(stringResource(R.string.flip_v)) }
-        OutlinedButton(onClick = { onChange(ImageEdit()) }) { Text(stringResource(R.string.reset)) }
     }
+    FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Pill(stringResource(R.string.rotate)) { onChange(edit.copy(quarterTurns = (edit.quarterTurns + 1) % 4)) }
+        Pill(stringResource(R.string.flip_h)) { onChange(edit.copy(flipHorizontal = !edit.flipHorizontal)) }
+        Pill(stringResource(R.string.flip_v)) { onChange(edit.copy(flipVertical = !edit.flipVertical)) }
+        Pill(stringResource(R.string.reset)) { onChange(ImageEdit()) }
+    }
+}
 
-    Label(R.string.background)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+@Composable
+fun BackgroundSettings(edit: ImageEdit, onChange: (ImageEdit) -> Unit) {
+    Body(stringResource(R.string.background))
+    FlowRow(
+        Modifier.padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         Swatches.forEach { colour ->
             Box(
                 Modifier
@@ -257,39 +258,43 @@ fun PlacementSettings(edit: ImageEdit, onChange: (ImageEdit) -> Unit) {
     }
 }
 
+private fun settings(editor: ImageEditor): List<Page> {
+    val bottom = editor.screen == ThorScreen.BOTTOM
+    return listOfNotNull(
+        Page(R.string.size) { SizeSettings(editor.edit) { editor.edit = it } },
+        Page(R.string.look) {
+            BackgroundSettings(editor.edit) { editor.edit = it }
+            Toggle(R.string.fade_in, editor.fadeIn) { editor.fadeIn = it }
+            if (bottom) Body(stringResource(R.string.bottom_note)) else Toggle(R.string.fade_out, editor.fadeOut) { editor.fadeOut = it }
+        },
+        Page(R.string.ending) { Endings(editor) }.takeIf { !bottom },
+    )
+}
+
 @Composable
-private fun Settings(editor: ImageEditor) {
-    PlacementSettings(editor.edit) { editor.edit = it }
-    if (editor.screen == ThorScreen.BOTTOM) {
-        Body(stringResource(R.string.bottom_note), Modifier.padding(top = 14.dp))
-        Toggle(R.string.fade_in, editor.fadeIn) { editor.fadeIn = it }
-        return
-    }
-    Label(R.string.when_ready)
+private fun Endings(editor: ImageEditor) {
+    Body(stringResource(R.string.when_ready), Modifier.padding(vertical = 2.dp))
     Choice(editor.ending == Ending.INTERRUPT, { editor.ending = Ending.INTERRUPT }, R.string.ending_interrupt, R.string.ending_interrupt_note)
     Choice(editor.ending == Ending.HOLD, { editor.ending = Ending.HOLD }, R.string.ending_hold, R.string.ending_hold_note)
     Choice(editor.ending == Ending.FINISH, { editor.ending = Ending.FINISH }, R.string.ending_finish, R.string.ending_finish_note)
-
     if (editor.ending != Ending.HOLD) {
-        Label(R.string.duration)
-        Slider(
-            value = editor.seconds.toFloat(),
-            onValueChange = { editor.seconds = (it * 10).roundToInt() / 10.0 },
-            valueRange = 1f..10f,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Slider(
+                value = editor.seconds.toFloat(),
+                onValueChange = { editor.seconds = (it * 10).roundToInt() / 10.0 },
+                valueRange = 1f..10f,
+                modifier = Modifier.weight(1f),
+            )
             Number(R.string.duration, editor.seconds, 1.0..10.0) { editor.seconds = it }
-            Body(stringResource(R.string.duration_unit), Modifier.padding(start = 12.dp))
         }
     }
-    Toggle(R.string.fade_in, editor.fadeIn) { editor.fadeIn = it }
-    Toggle(R.string.fade_out, editor.fadeOut) { editor.fadeOut = it }
 }
 
 @Composable
 fun Label(text: Int) =
-    Text(stringResource(text), Modifier.padding(top = 14.dp, bottom = 6.dp), color = Colours.onBackground, fontSize = 16.sp)
+    Text(stringResource(text), Modifier.padding(top = 6.dp, bottom = 4.dp), color = Colours.onBackground, fontSize = 15.sp)
 
+/** Only the chosen one shows its note, to save room. */
 @Composable
 fun Choice(chosen: Boolean, onChoose: () -> Unit, title: Int, note: Int) {
     Row(
@@ -301,7 +306,7 @@ fun Choice(chosen: Boolean, onChoose: () -> Unit, title: Int, note: Int) {
         RadioButton(selected = chosen, onClick = null)
         Column(Modifier.padding(start = 12.dp)) {
             Text(stringResource(title), color = Colours.onBackground, fontSize = 15.sp)
-            Body(stringResource(note))
+            if (chosen) Body(stringResource(note))
         }
     }
 }
@@ -309,7 +314,7 @@ fun Choice(chosen: Boolean, onChoose: () -> Unit, title: Int, note: Int) {
 @Composable
 fun Toggle(title: Int, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(title), Modifier.weight(1f), color = Colours.onBackground, fontSize = 15.sp)
